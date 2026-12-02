@@ -463,6 +463,60 @@ describe('buildLegalDescription', () => {
   });
 });
 
+describe('buildLegalDescription — Projekt-Bausteine', () => {
+  const credentialType = 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership';
+
+  it('PROJECT_MEMBERSHIP → listet die Projekte', () => {
+    const text = buildLegalDescription(
+      draft('ACCESS', [{ type: 'PROJECT_MEMBERSHIP', credentialType, projectIds: ['P1', 'P2'] }]),
+      makeTransloco(),
+    );
+    expect(text).toContain(
+      'legalDescription.clause.projectMembership[projects=' +
+        'legalDescription.credentialValue[value=P1], legalDescription.credentialValue[value=P2]]',
+    );
+  });
+
+  it('PROJECT_ROLE → listet je Zuordnung Projekt und Rolle', () => {
+    const text = buildLegalDescription(
+      draft('ACCESS', [
+        {
+          type: 'PROJECT_ROLE',
+          credentialType,
+          assignments: [
+            { projectId: 'P1', role: 'Fachplaner' },
+            { projectId: 'P2', role: 'Auftraggeber' },
+          ],
+        },
+      ]),
+      makeTransloco(),
+    );
+    expect(text).toContain(
+      'legalDescription.clause.projectRole[assignments=' +
+        'legalDescription.projectRoleItem[project=P1;role=Fachplaner]; ' +
+        'legalDescription.projectRoleItem[project=P2;role=Auftraggeber]]',
+    );
+  });
+
+  it('reicht keine ungeprüften Werte mit Interpolations-Delimitern weiter', () => {
+    const transloco = makeTransloco();
+    const text = buildLegalDescription(
+      draft('ACCESS', [
+        { type: 'PROJECT_MEMBERSHIP', credentialType, projectIds: ['{{start}}'] },
+        {
+          type: 'PROJECT_ROLE',
+          credentialType,
+          assignments: [{ projectId: 'P1', role: '{{start}}' }],
+        },
+      ]),
+      transloco,
+    );
+    expect(text).toContain('projects=—');
+    expect(text).toContain('assignments=—');
+    expect(text).not.toContain('{{start}}');
+  });
+});
+
 describe('buildLegalClauses — unbekannter Constraint-Typ aus der API', () => {
   const unknownConstraint = { type: 'FOO' } as unknown as Constraint;
 

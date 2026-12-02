@@ -2,7 +2,9 @@ export type ConstraintType =
   | 'DATE_RANGE'
   | 'PARTICIPANT_DID'
   | 'DATA_SUBSET'
-  | 'CREDENTIAL_ATTRIBUTE';
+  | 'CREDENTIAL_ATTRIBUTE'
+  | 'PROJECT_MEMBERSHIP'
+  | 'PROJECT_ROLE';
 
 export type Operator = 'eq' | 'isAnyOf' | 'gteq' | 'lteq';
 
@@ -99,11 +101,41 @@ export interface CredentialAttributeConstraint {
   rules: CredentialRule[];
 }
 
+/**
+ * Nur Konsumenten, die Mitglied in mindestens einem der Projekte sind. Geprüft wird das
+ * Projekt-Credential (ein Credential je Projekt) über dessen `projectID`.
+ */
+export interface ProjectMembershipConstraint {
+  type: 'PROJECT_MEMBERSHIP';
+  /** Vollständige Typ-IRI des Projekt-Credentials. */
+  credentialType: string;
+  projectIds: string[];
+}
+
+/** Eine Rolle in genau einem Projekt; eine Rolle gibt es nie ohne Projekt. */
+export interface ProjectRoleAssignment {
+  projectId: string;
+  role: string;
+}
+
+/**
+ * Nur Konsumenten, die in einem Projekt eine bestimmte Rolle haben. Mehrere Zuordnungen sind per
+ * ODER verknüpft: „P1 als Fachplaner ODER P2 als Bauleitung“.
+ */
+export interface ProjectRoleConstraint {
+  type: 'PROJECT_ROLE';
+  /** Vollständige Typ-IRI des Projekt-Credentials. */
+  credentialType: string;
+  assignments: ProjectRoleAssignment[];
+}
+
 export type Constraint =
   | DateRangeConstraint
   | ParticipantDidConstraint
   | DataSubsetConstraint
-  | CredentialAttributeConstraint;
+  | CredentialAttributeConstraint
+  | ProjectMembershipConstraint
+  | ProjectRoleConstraint;
 
 /**
  * Constraint-Typen, die keine Voraussetzung an den Konsumenten sind, sondern den Umfang der

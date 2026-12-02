@@ -36,8 +36,8 @@ public record CreatePolicyRequest(
         @Schema(
                 description = """
                 Ordered list of policy constraints. Supported types are
-                DATE_RANGE, PARTICIPANT_DID, DATA_SUBSET and
-                CREDENTIAL_ATTRIBUTE.
+                DATE_RANGE, PARTICIPANT_DID, DATA_SUBSET, CREDENTIAL_ATTRIBUTE,
+                PROJECT_MEMBERSHIP and PROJECT_ROLE.
                 DATE_RANGE defines a start and end date in ISO-8601 format.
                 """,
                 example = """

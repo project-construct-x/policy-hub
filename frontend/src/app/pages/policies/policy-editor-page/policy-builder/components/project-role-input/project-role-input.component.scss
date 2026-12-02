@@ -1,0 +1,56 @@
+.pri {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  &__project {
+    flex: 1 1 18rem;
+    min-width: 0;
+
+    // Projektkennungen sind technische Kennungen, daher monospace.
+    input {
+      font-family: 'Source Code Pro', monospace;
+    }
+  }
+
+  &__role {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  // Mittig zum Eingabefeld (outline-Formfeld: 56px).
+  &__remove {
+    margin-top: 0.5rem;
+  }
+
+  &__connector {
+    display: flex;
+    justify-content: center;
+
+    span {
+      padding: 0.25rem 0.75rem;
+      background: var(--con-x-light-orange, #ebd8d0);
+      color: var(--con-x-orange, #e53d17);
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: var(--con-x-error);
+    font-size: 0.875rem;
+  }
+
+  &__add {
+    align-self: flex-start;
+  }
+}

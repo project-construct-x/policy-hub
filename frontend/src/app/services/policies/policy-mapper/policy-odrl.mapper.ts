@@ -6,6 +6,10 @@ import {
   credentialValueKind,
 } from '@shared/types/constraint.model';
 import { logicalOperatorOf, Policy, PolicyCategory } from '@shared/types/policy.model';
+import {
+  PROJECT_ID_ATTRIBUTE,
+  PROJECT_ROLES_ATTRIBUTE,
+} from '@features/policies/builder/metadata/project-credential.data';
 
 const CX_POLICY_NS = 'https://w3id.org/catenax/2025/9/policy/';
 const ODRL_USE = 'odrl:use';
@@ -74,12 +78,13 @@ export function actionForCategory(category: PolicyCategory): string {
 }
 
 /**
- * Übersetzt einen fachlichen Constraint in ein oder mehrere atomare ODRL-Constraints.
- * Die meisten Typen liefern genau eines; ein `DATE_RANGE` liefert zwei (Start via `gteq`,
- * Ende via `lteq`) und ein `CREDENTIAL_ATTRIBUTE` eines je Regel. Mehrere atomare Constraints
- * eines Typs werden in `odrlConstraintGroup` gruppiert.
+ * Übersetzt einen fachlichen Constraint in einen oder mehrere ODRL-Knoten, die per UND gelten.
+ * Die meisten Typen liefern genau einen atomaren Constraint; ein `DATE_RANGE` liefert zwei (Start
+ * via `gteq`, Ende via `lteq`), ein `CREDENTIAL_ATTRIBUTE` einen je Regel. Ein `PROJECT_ROLE` mit
+ * mehreren Zuordnungen liefert einen einzigen `odrl:or`-Knoten. Mehrere Knoten eines Typs werden
+ * in `odrlConstraintGroup` gruppiert.
  */
-export function constraintToOdrl(constraint: Constraint): OdrlAtomicConstraint[] {
+export function constraintToOdrl(constraint: Constraint): OdrlConstraintNode[] {
   switch (constraint.type) {
     case 'DATE_RANGE':
       return [
@@ -114,7 +119,45 @@ export function constraintToOdrl(constraint: Constraint): OdrlAtomicConstraint[]
       ];
     case 'CREDENTIAL_ATTRIBUTE':
       return constraint.rules.map(credentialRuleToOdrl);
+    case 'PROJECT_MEMBERSHIP':
+      // Ein Credential je Projekt: Mitglied, wenn die `projectID` eines Credentials passt.
+      return [
+        {
+          'odrl:leftOperand': {
+            '@id': projectAttribute(constraint.credentialType, PROJECT_ID_ATTRIBUTE),
+          },
+          'odrl:operator': { '@id': 'odrl:isAnyOf' },
+          'odrl:rightOperand': JSON.stringify(constraint.projectIds),
+        },
+      ];
+    case 'PROJECT_ROLE': {
+      // Projekt und Rolle stammen aus demselben Credential (eines je Projekt); daher bindet das UND
+      // innerhalb einer Zuordnung die Rolle an das Projekt.
+      const groups = constraint.assignments.map((assignment): OdrlAtomicConstraint[] => [
+        {
+          'odrl:leftOperand': {
+            '@id': projectAttribute(constraint.credentialType, PROJECT_ID_ATTRIBUTE),
+          },
+          'odrl:operator': { '@id': 'odrl:eq' },
+          'odrl:rightOperand': assignment.projectId,
+        },
+        {
+          'odrl:leftOperand': {
+            '@id': projectAttribute(constraint.credentialType, PROJECT_ROLES_ATTRIBUTE),
+          },
+          'odrl:operator': { '@id': 'odrl:isAnyOf' },
+          'odrl:rightOperand': JSON.stringify([assignment.role]),
+        },
+      ]);
+      return groups.length === 1
+        ? groups[0]
+        : [{ 'odrl:or': groups.map((atomics) => ({ 'odrl:and': atomics })) }];
+    }
   }
+}
+
+function projectAttribute(credentialType: string, attribute: string): string {
+  return `${credentialType}.credentialSubject.${attribute}`;
 }
 
 /**
@@ -172,8 +215,8 @@ export function odrlConstraintGroup(
 
 function orGroup(constraints: readonly Constraint[]): OdrlOrConstraint {
   const nodes = constraints.map((constraint): OdrlConstraintNode => {
-    const atomics = constraintToOdrl(constraint);
-    return atomics.length === 1 ? atomics[0] : { 'odrl:and': atomics };
+    const nodes = constraintToOdrl(constraint);
+    return nodes.length === 1 ? nodes[0] : { 'odrl:and': nodes };
   });
   return { 'odrl:or': nodes };
 }

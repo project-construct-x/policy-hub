@@ -4,6 +4,8 @@ import { Constraint, CredentialRule } from '@shared/types/constraint.model';
 import { Policy, POLICY_ID_PREFIX } from '@shared/types/policy.model';
 
 import {
+  isValidProjectId,
+  validateProjectIdCandidate,
   isValidCredentialValue,
   isValidDataSubsetSelector,
   isValidDidWeb,
@@ -349,6 +351,96 @@ describe('validateConstraint — Bedingungs-Prüfung', () => {
         'constraint[2].rules[1].credentialType',
       );
     });
+  });
+});
+
+describe('validateConstraint — Projekt-Bausteine', () => {
+  const credentialType = 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership';
+
+  it('PROJECT_MEMBERSHIP: gültige Kennungen (UUID, rein numerisch) ohne Fehler', () => {
+    expect(
+      validateConstraint({
+        type: 'PROJECT_MEMBERSHIP',
+        credentialType,
+        projectIds: ['58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7', '1223523525326534636'],
+      }),
+    ).toEqual([]);
+  });
+
+  it('PROJECT_MEMBERSHIP: leer, ungültig, doppelt und ungültige Typ-IRI', () => {
+    const field = 'constraint[1].projectIds';
+    const validate = (projectIds: string[], type = credentialType) =>
+      validateConstraint({ type: 'PROJECT_MEMBERSHIP', credentialType: type, projectIds }, 1);
+    expect(validate([])).toEqual([{ field, messageKey: 'validation.projectIdsRequired' }]);
+    expect(validate(['P 1'])).toEqual([{ field, messageKey: 'validation.projectIdInvalid' }]);
+    expect(validate(['{{x}}'])).toEqual([{ field, messageKey: 'validation.projectIdInvalid' }]);
+    expect(validate(['P1', 'P1'])).toEqual([
+      { field, messageKey: 'validation.projectIdDuplicate' },
+    ]);
+    expect(validate(['P1'], 'https://example.com/vc#ProjectMembership')).toEqual([
+      { field: 'constraint[1].credentialType', messageKey: 'validation.credentialTypeInvalid' },
+    ]);
+  });
+
+  it('PROJECT_ROLE: gültige Zuordnungen, auch zwei Rollen im selben Projekt', () => {
+    expect(
+      validateConstraint({
+        type: 'PROJECT_ROLE',
+        credentialType,
+        assignments: [
+          { projectId: 'P1', role: 'Fachplaner' },
+          { projectId: 'P1', role: 'Site Manager' },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it('PROJECT_ROLE: Pflichtfelder, Format und doppelte Kombination je Zuordnung', () => {
+    const validate = (assignments: { projectId: string; role: string }[]) =>
+      validateConstraint({ type: 'PROJECT_ROLE', credentialType, assignments });
+    expect(validate([])).toEqual([
+      {
+        field: 'constraint[0].assignments',
+        messageKey: 'validation.projectRoleAssignmentsRequired',
+      },
+    ]);
+    expect(validate([{ projectId: '', role: '' }])).toEqual([
+      {
+        field: 'constraint[0].assignments[0].projectId',
+        messageKey: 'validation.projectIdRequired',
+      },
+      { field: 'constraint[0].assignments[0].role', messageKey: 'validation.projectRoleRequired' },
+    ]);
+    expect(validate([{ projectId: 'P 1', role: '[x]' }])).toEqual([
+      {
+        field: 'constraint[0].assignments[0].projectId',
+        messageKey: 'validation.projectIdInvalid',
+      },
+      {
+        field: 'constraint[0].assignments[0].role',
+        messageKey: 'validation.credentialValueInvalid',
+      },
+    ]);
+    expect(
+      validate([
+        { projectId: 'P1', role: 'Fachplaner' },
+        { projectId: 'P1', role: 'Fachplaner' },
+      ]),
+    ).toEqual([
+      {
+        field: 'constraint[0].assignments[1].role',
+        messageKey: 'validation.projectRoleAssignmentDuplicate',
+      },
+    ]);
+  });
+
+  it('isValidProjectId / validateProjectIdCandidate', () => {
+    expect(isValidProjectId('a'.repeat(100))).toBe(true);
+    expect(isValidProjectId('a'.repeat(101))).toBe(false);
+    expect(isValidProjectId(7)).toBe(false);
+    expect(validateProjectIdCandidate('P1', ['P1'])).toBe('validation.projectIdDuplicate');
+    expect(validateProjectIdCandidate('P,1', [])).toBe('validation.projectIdInvalid');
+    expect(validateProjectIdCandidate('P2', ['P1'])).toBeNull();
   });
 });
 

@@ -625,6 +625,27 @@ public class OdrlPolicyMapperTest {
     }
 
     @Test
+    void policyToOdrl_keepsProjectRoleOrNodeNextToOtherConstraintsForAnd() throws Exception {
+        JsonNode projectRole = objectMapper.readTree("""
+            {
+              "type": "PROJECT_ROLE",
+              "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+              "assignments": [
+                { "projectId": "P1", "role": "Fachplaner" },
+                { "projectId": "P2", "role": "Auftraggeber" }
+              ]
+            }
+            """);
+        Policy policy = createPolicy(List.of(participantDid(), projectRole), LogicalOperator.AND);
+
+        JsonNode and = constraintGroup(policy).path("odrl:and");
+
+        assertEquals(2, and.size());
+        assertParticipantDidConstraint(and.get(0));
+        assertEquals(2, and.get(1).path("odrl:or").size());
+    }
+
+    @Test
     void policyToOdrl_nestsCredentialRulesAsAndInsideOr() throws Exception {
         JsonNode credentialAttribute = objectMapper.readTree("""
             {

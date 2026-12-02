@@ -34,5 +34,18 @@ public enum ConstraintType {
      * satisfy all listed rules (attribute-based access control, evaluated by
      * the ABAC extension of the Construct-X connector).
      */
-    CREDENTIAL_ATTRIBUTE
+    CREDENTIAL_ATTRIBUTE,
+
+    /**
+     * Restricts access or usage to members of at least one of the listed
+     * projects, checked against the project credential (one per project).
+     */
+    PROJECT_MEMBERSHIP,
+
+    /**
+     * Restricts access or usage to consumers holding a role in a project.
+     * Each assignment binds one role to one project; several assignments are
+     * combined with OR.
+     */
+    PROJECT_ROLE
 }

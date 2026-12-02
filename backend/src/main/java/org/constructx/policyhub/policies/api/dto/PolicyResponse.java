@@ -34,7 +34,8 @@ public record PolicyResponse(
     @Schema(
             description = """
                     Ordered list of structured policy constraints.
-                    Supported types are DATE_RANGE, PARTICIPANT_DID, DATA_SUBSET and CREDENTIAL_ATTRIBUTE.
+                    Supported types are DATE_RANGE, PARTICIPANT_DID, DATA_SUBSET, CREDENTIAL_ATTRIBUTE,
+                    PROJECT_MEMBERSHIP and PROJECT_ROLE.
                     """,
             example = """
                     [

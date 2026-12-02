@@ -19,6 +19,8 @@ describe('getAllowedConstraintTypes', () => {
       'PARTICIPANT_DID',
       'DATA_SUBSET',
       'CREDENTIAL_ATTRIBUTE',
+      'PROJECT_MEMBERSHIP',
+      'PROJECT_ROLE',
     ]);
   });
 
@@ -28,6 +30,8 @@ describe('getAllowedConstraintTypes', () => {
       'PARTICIPANT_DID',
       'DATA_SUBSET',
       'CREDENTIAL_ATTRIBUTE',
+      'PROJECT_MEMBERSHIP',
+      'PROJECT_ROLE',
     ]);
   });
 });
@@ -50,6 +54,19 @@ describe('buildDefaultConstraint', () => {
 
   it('DATA_SUBSET → leere Liste (per Validator ungültig, bis Nutzer Selektoren ergänzt)', () => {
     expect(buildDefaultConstraint('DATA_SUBSET')).toEqual({ type: 'DATA_SUBSET', selectors: [] });
+  });
+
+  it('PROJECT_MEMBERSHIP / PROJECT_ROLE → Default-Credential, leer bzw. eine leere Zuordnung', () => {
+    expect(buildDefaultConstraint('PROJECT_MEMBERSHIP')).toEqual({
+      type: 'PROJECT_MEMBERSHIP',
+      credentialType: 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership',
+      projectIds: [],
+    });
+    expect(buildDefaultConstraint('PROJECT_ROLE')).toEqual({
+      type: 'PROJECT_ROLE',
+      credentialType: 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership',
+      assignments: [{ projectId: '', role: '' }],
+    });
   });
 
   it('CREDENTIAL_ATTRIBUTE → eine Regel auf die Partnerart, noch ohne Auswahl', () => {

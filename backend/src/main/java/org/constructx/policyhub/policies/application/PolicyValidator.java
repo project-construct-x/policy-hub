@@ -77,6 +77,12 @@ public class PolicyValidator {
                     + "(?:[^{}\\[\\]\"\\\\]*[^\\s{}\\[\\]\"\\\\])?"
     );
 
+    /**
+     * Project ID, deliberately lenient (UUIDs or purely numeric IDs). Must stay
+     * identical to {@code PROJECT_ID_PATTERN} in the frontend constraint validators.
+     */
+    private static final Pattern PROJECT_ID = Pattern.compile("[A-Za-z0-9._-]{1,100}");
+
     private static final String CREDENTIAL_VALUE_RULE =
             "must be 1-200 characters without { } [ ] \" \\ and without surrounding whitespace";
 
@@ -245,6 +251,83 @@ public class PolicyValidator {
                     validateDataSubset(constraint, index);
             case CREDENTIAL_ATTRIBUTE ->
                     validateCredentialAttribute(constraint, index);
+            case PROJECT_MEMBERSHIP ->
+                    validateProjectMembership(constraint, index);
+            case PROJECT_ROLE ->
+                    validateProjectRole(constraint, index);
+        }
+    }
+
+    private void validateProjectCredentialType(JsonNode constraint, String prefix) {
+        String credentialType = readRequiredText(constraint, "credentialType", prefix);
+        if (!CREDENTIAL_TYPE.matcher(credentialType).matches()) {
+            throw new InvalidPolicyException(
+                    prefix + ".credentialType must be a full https type IRI "
+                            + "whose last segment starts with an uppercase letter"
+            );
+        }
+    }
+
+    private void validateProjectMembership(JsonNode constraint, int index) {
+        String prefix = "constraints[" + index + "]";
+        validateProjectCredentialType(constraint, prefix);
+
+        JsonNode projectIds = constraint.get("projectIds");
+        if (projectIds == null || !projectIds.isArray() || projectIds.isEmpty()) {
+            throw new InvalidPolicyException(
+                    prefix + ".projectIds must contain at least one entry"
+            );
+        }
+
+        Set<String> seen = new HashSet<>();
+        for (int projectIndex = 0; projectIndex < projectIds.size(); projectIndex++) {
+            JsonNode projectId = projectIds.get(projectIndex);
+            String path = prefix + ".projectIds[" + projectIndex + "]";
+            if (!projectId.isTextual()) {
+                throw new InvalidPolicyException(path + " must be a string");
+            }
+            requireProjectId(projectId.asText(), path);
+            if (!seen.add(projectId.asText())) {
+                throw new InvalidPolicyException(path + " is a duplicate");
+            }
+        }
+    }
+
+    private void validateProjectRole(JsonNode constraint, int index) {
+        String prefix = "constraints[" + index + "]";
+        validateProjectCredentialType(constraint, prefix);
+
+        JsonNode assignments = constraint.get("assignments");
+        if (assignments == null || !assignments.isArray() || assignments.isEmpty()) {
+            throw new InvalidPolicyException(
+                    prefix + ".assignments must contain at least one entry"
+            );
+        }
+
+        Set<List<String>> seen = new HashSet<>();
+        for (int assignmentIndex = 0; assignmentIndex < assignments.size(); assignmentIndex++) {
+            JsonNode assignment = assignments.get(assignmentIndex);
+            String path = prefix + ".assignments[" + assignmentIndex + "]";
+            if (assignment == null || !assignment.isObject()) {
+                throw new InvalidPolicyException(path + " must be an object");
+            }
+            String projectId = readRequiredText(assignment, "projectId", path);
+            requireProjectId(projectId, path + ".projectId");
+            String role = readRequiredText(assignment, "role", path);
+            if (!CREDENTIAL_VALUE.matcher(role).matches()) {
+                throw new InvalidPolicyException(path + ".role " + CREDENTIAL_VALUE_RULE);
+            }
+            if (!seen.add(List.of(projectId, role))) {
+                throw new InvalidPolicyException(path + " is a duplicate combination");
+            }
+        }
+    }
+
+    private void requireProjectId(String projectId, String path) {
+        if (!PROJECT_ID.matcher(projectId).matches()) {
+            throw new InvalidPolicyException(
+                    path + " must be 1-100 characters of letters, digits, '.', '_' or '-'"
+            );
         }
     }
 

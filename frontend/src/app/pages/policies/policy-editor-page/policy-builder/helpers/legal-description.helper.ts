@@ -20,6 +20,7 @@ import {
   CREDENTIAL_TYPE_PATTERN,
   isValidCredentialValue,
   isValidDidWeb,
+  isValidProjectId,
   parseDataSubsetSelector,
 } from '@features/policies/builder/validators/constraint-validators';
 
@@ -229,6 +230,19 @@ function buildClause(constraint: Constraint, transloco: TranslocoService, lang?:
         { rules: formatCredentialRules(constraint.rules, transloco, lang) },
         lang,
       );
+    case 'PROJECT_MEMBERSHIP':
+      // Projektkennungen sind Freitext: nur im strikten Format (kein `{}`), sonst `UNKNOWN_VALUE`.
+      return transloco.translate(
+        'legalDescription.clause.projectMembership',
+        { projects: formatProjectIds(constraint.projectIds, transloco, lang) },
+        lang,
+      );
+    case 'PROJECT_ROLE':
+      return transloco.translate(
+        'legalDescription.clause.projectRole',
+        { assignments: formatProjectRoleAssignments(constraint.assignments, transloco, lang) },
+        lang,
+      );
     default:
       return base;
   }
@@ -355,6 +369,38 @@ function formatKnownCredentialRule(
     },
     lang,
   );
+}
+
+/** z.B. `„P1“, „P2“`; bei einem ungültigen Eintrag `UNKNOWN_VALUE`. */
+function formatProjectIds(projectIds: unknown, transloco: TranslocoService, lang?: string): string {
+  if (!Array.isArray(projectIds) || !projectIds.length || !projectIds.every(isValidProjectId)) {
+    return UNKNOWN_VALUE;
+  }
+  return projectIds
+    .map((projectId) =>
+      transloco.translate('legalDescription.credentialValue', { value: projectId }, lang),
+    )
+    .join(', ');
+}
+
+/** z.B. `Projekt „P1“ als „Fachplaner“; Projekt „P2“ als „Bauleitung“`. */
+function formatProjectRoleAssignments(
+  assignments: unknown,
+  transloco: TranslocoService,
+  lang?: string,
+): string {
+  if (!Array.isArray(assignments) || !assignments.length) return UNKNOWN_VALUE;
+  const items: string[] = [];
+  for (const assignment of assignments) {
+    const { projectId, role } = (
+      typeof assignment === 'object' && assignment !== null ? assignment : {}
+    ) as Record<string, unknown>;
+    if (!isValidProjectId(projectId) || !isValidCredentialValue(role)) return UNKNOWN_VALUE;
+    items.push(
+      transloco.translate('legalDescription.projectRoleItem', { project: projectId, role }, lang),
+    );
+  }
+  return items.join('; ');
 }
 
 function formatDids(dids: unknown): string {

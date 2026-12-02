@@ -9,6 +9,7 @@ import {
   buildKnownPropertyRule,
   KNOWN_CREDENTIAL_PROPERTIES,
 } from '@features/policies/builder/metadata/credential-attribute.data';
+import { DEFAULT_PROJECT_CREDENTIAL_TYPE } from '@features/policies/builder/metadata/project-credential.data';
 import { LogicalOperator, PolicyCategory } from '@shared/types/policy.model';
 
 export interface ConstraintMetadata {
@@ -58,6 +59,24 @@ export const CONSTRAINT_METADATA: Record<ConstraintType, ConstraintMetadata> = {
     defaultOperator: 'eq',
     allowedIn: ['ACCESS', 'CONTRACT'],
   },
+  PROJECT_MEMBERSHIP: {
+    type: 'PROJECT_MEMBERSHIP',
+    labelKey: 'constraint.PROJECT_MEMBERSHIP.label',
+    descriptionKey: 'constraint.PROJECT_MEMBERSHIP.description',
+    legalTextKey: 'constraint.PROJECT_MEMBERSHIP.legalText',
+    icon: 'groups',
+    defaultOperator: 'isAnyOf',
+    allowedIn: ['ACCESS', 'CONTRACT'],
+  },
+  PROJECT_ROLE: {
+    type: 'PROJECT_ROLE',
+    labelKey: 'constraint.PROJECT_ROLE.label',
+    descriptionKey: 'constraint.PROJECT_ROLE.description',
+    legalTextKey: 'constraint.PROJECT_ROLE.legalText',
+    icon: 'assignment_ind',
+    defaultOperator: 'isAnyOf',
+    allowedIn: ['ACCESS', 'CONTRACT'],
+  },
 };
 
 export const ALL_CONSTRAINT_TYPES: ConstraintType[] = [
@@ -65,6 +84,8 @@ export const ALL_CONSTRAINT_TYPES: ConstraintType[] = [
   'PARTICIPANT_DID',
   'DATA_SUBSET',
   'CREDENTIAL_ATTRIBUTE',
+  'PROJECT_MEMBERSHIP',
+  'PROJECT_ROLE',
 ];
 
 export function getAllowedConstraintTypes(category: PolicyCategory): ConstraintType[] {
@@ -99,6 +120,18 @@ export function buildDefaultConstraint(type: ConstraintType): Constraint {
       return { type: 'DATA_SUBSET', selectors: [] };
     case 'CREDENTIAL_ATTRIBUTE':
       return { type: 'CREDENTIAL_ATTRIBUTE', rules: [buildDefaultCredentialRule()] };
+    case 'PROJECT_MEMBERSHIP':
+      return {
+        type: 'PROJECT_MEMBERSHIP',
+        credentialType: DEFAULT_PROJECT_CREDENTIAL_TYPE,
+        projectIds: [],
+      };
+    case 'PROJECT_ROLE':
+      return {
+        type: 'PROJECT_ROLE',
+        credentialType: DEFAULT_PROJECT_CREDENTIAL_TYPE,
+        assignments: [{ projectId: '', role: '' }],
+      };
   }
 }
 

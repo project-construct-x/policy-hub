@@ -65,6 +65,19 @@
       "error": "Error",
       "info": "Information",
       "warning": "Warning"
+    },
+    "projectMembership": {
+      "list": "List of projects",
+      "remove": "Remove project:",
+      "removed": "Project removed",
+      "added": "Projects added: {{count}}"
+    },
+    "projectRole": {
+      "group": "Assignment {{number}}",
+      "list": "List of project and role assignments",
+      "remove": "Remove assignment {{number}}",
+      "removed": "Assignment removed",
+      "added": "Assignment added"
     }
   },
   "header": {
@@ -267,6 +280,23 @@
         "valuesLabel": "Values",
         "valuesHint": "Separate multiple values with commas",
         "addRule": "Add rule"
+      },
+      "PROJECT_MEMBERSHIP": {
+        "label": "Projects",
+        "placeholder": "Project ID, e.g. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "hint": "Confirm with Enter or comma. Several IDs can be pasted at once."
+      },
+      "PROJECT_ROLE": {
+        "projectLabel": "Project ID",
+        "projectHint": "e.g. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "roleLabel": "Role",
+        "roleHint": "Choose from the list or enter your own role",
+        "addAssignment": "Add assignment"
+      },
+      "credentialTypeAdvanced": {
+        "summary": "Advanced: credential type",
+        "label": "Credential type (IRI)",
+        "hint": "Only change this if a different project credential is used."
       }
     },
     "actions": {
@@ -368,6 +398,18 @@
           }
         }
       }
+    },
+    "PROJECT_MEMBERSHIP": {
+      "label": "Project membership",
+      "description": "Only participants who are members of at least one of the given projects.",
+      "legalText": "Only members of the given projects may access the data.",
+      "summary": "Projects: {{count}}"
+    },
+    "PROJECT_ROLE": {
+      "label": "Project role",
+      "description": "Only participants who hold a certain role in a project.",
+      "legalText": "Only participants holding the given role in the respective project may access the data.",
+      "summary": "Assignments: {{count}}"
     }
   },
   "legalDescription": {
@@ -395,8 +437,11 @@
       "dateRange": "The granted permission is time-limited and applies exclusively within the period from {{start}} to {{end}}. Before the start and after the end of this period, any usage of the data is prohibited.",
       "participantDid": "The data consumer must be one of the following participants, identified by their did:web identity: {{dids}}. Any usage of the data by other participants is prohibited.",
       "dataSubset": "Only the following parts of the dataset are provided to the data consumer: {{selectors}}. The permission does not extend to any other part of the dataset; their usage is prohibited.",
-      "credentialAttribute": "The data consumer must hold verifiable credentials issued by trusted issuers that satisfy all of the following rules: {{rules}}. If a credential or attribute is missing, any usage of the data is prohibited."
-    }
+      "credentialAttribute": "The data consumer must hold verifiable credentials issued by trusted issuers that satisfy all of the following rules: {{rules}}. If a credential or attribute is missing, any usage of the data is prohibited.",
+      "projectMembership": "The data consumer must verifiably be a member of at least one of the following projects: {{projects}}. Any usage of the data by other participants is prohibited.",
+      "projectRole": "The data consumer must verifiably hold the given role in the respective project for at least one of the following assignments: {{assignments}}. A role in a different project is not sufficient."
+    },
+    "projectRoleItem": "project \"{{project}}\" as \"{{role}}\""
   },
   "validation": {
     "policyIdRequired": "Policy ID is required",
@@ -429,7 +474,14 @@
     "credentialValueNotAllowed": "Please only use values from the selection",
     "credentialValuesRequired": "Please select or enter at least one value",
     "credentialValuesDuplicate": "Each value may only appear once",
-    "policyIdInvalidChars": "Only letters, digits, dot, underscore and hyphen are allowed (must start with a letter or digit)"
+    "policyIdInvalidChars": "Only letters, digits, dot, underscore and hyphen are allowed (must start with a letter or digit)",
+    "projectIdsRequired": "Please enter at least one project",
+    "projectIdRequired": "Please enter the project ID",
+    "projectIdInvalid": "The project ID may only contain letters, digits and . _ - (max. 100 characters)",
+    "projectIdDuplicate": "This project is already in the list",
+    "projectRoleRequired": "Please enter a role",
+    "projectRoleAssignmentsRequired": "Please add at least one assignment",
+    "projectRoleAssignmentDuplicate": "This combination of project and role already exists"
   },
   "deleteDialog": {
     "title": "Delete policy",

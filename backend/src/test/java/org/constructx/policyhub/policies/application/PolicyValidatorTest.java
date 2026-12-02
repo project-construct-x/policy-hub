@@ -548,6 +548,78 @@ class PolicyValidatorTest {
         );
     }
 
+    private static final String PROJECT_CREDENTIAL =
+            "https://w3id.org/construct-x/vc/project-credential/ProjectMembership";
+
+    @Test
+    void validate_projectMembership_isValid() throws Exception {
+        JsonNode constraint = objectMapper.readTree("""
+                { "type": "PROJECT_MEMBERSHIP", "credentialType": "%s",
+                  "projectIds": ["58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7", "1223523525326534636"] }
+                """.formatted(PROJECT_CREDENTIAL));
+
+        assertDoesNotThrow(() -> policyValidator.validate(List.of(constraint)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[]|constraints[0].projectIds must contain at least one entry",
+            "[\"P 1\"]|constraints[0].projectIds[0] must be 1-100 characters of letters, digits, '.', '_' or '-'",
+            "[\"P1\", \"P1\"]|constraints[0].projectIds[1] is a duplicate",
+            "[\"P1\", 7]|constraints[0].projectIds[1] must be a string"
+    })
+    void validate_projectMembershipWithInvalidIds_throwsException(String testCase) throws Exception {
+        String[] parts = testCase.split("\\|");
+        JsonNode constraint = objectMapper.readTree("""
+                { "type": "PROJECT_MEMBERSHIP", "credentialType": "%s", "projectIds": %s }
+                """.formatted(PROJECT_CREDENTIAL, parts[0]));
+
+        assertInvalid(constraint, parts[1]);
+    }
+
+    @Test
+    void validate_projectMembershipWithHashIri_throwsException() throws Exception {
+        JsonNode constraint = objectMapper.readTree("""
+                { "type": "PROJECT_MEMBERSHIP",
+                  "credentialType": "https://example.com/vc#ProjectMembership",
+                  "projectIds": ["P1"] }
+                """);
+
+        assertInvalid(
+                constraint,
+                "constraints[0].credentialType must be a full https type IRI "
+                        + "whose last segment starts with an uppercase letter"
+        );
+    }
+
+    @Test
+    void validate_projectRole_isValid() throws Exception {
+        JsonNode constraint = objectMapper.readTree("""
+                { "type": "PROJECT_ROLE", "credentialType": "%s", "assignments": [
+                  { "projectId": "P1", "role": "Fachplaner" },
+                  { "projectId": "P1", "role": "Site Manager" } ] }
+                """.formatted(PROJECT_CREDENTIAL));
+
+        assertDoesNotThrow(() -> policyValidator.validate(List.of(constraint)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[]|constraints[0].assignments must contain at least one entry",
+            "[{ \"projectId\": \"\", \"role\": \"A\" }]|constraints[0].assignments[0].projectId is required",
+            "[{ \"projectId\": \"P1\", \"role\": \"\" }]|constraints[0].assignments[0].role is required",
+            "[{ \"projectId\": \"P1\", \"role\": \"[x]\" }]|constraints[0].assignments[0].role must be 1-200 characters without { } [ ] \" \\ and without surrounding whitespace",
+            "[{ \"projectId\": \"P1\", \"role\": \"A\" }, { \"projectId\": \"P1\", \"role\": \"A\" }]|constraints[0].assignments[1] is a duplicate combination"
+    })
+    void validate_projectRoleWithInvalidAssignments_throwsException(String testCase) throws Exception {
+        String[] parts = testCase.split("\\|");
+        JsonNode constraint = objectMapper.readTree("""
+                { "type": "PROJECT_ROLE", "credentialType": "%s", "assignments": %s }
+                """.formatted(PROJECT_CREDENTIAL, parts[0]));
+
+        assertInvalid(constraint, parts[1]);
+    }
+
     @Test
     void validate_credentialAttribute_isValid() {
         JsonNode constraint = credentialAttribute(

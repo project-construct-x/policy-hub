@@ -75,6 +75,26 @@ export class ConstraintCardComponent {
       });
       return { items, labelKey: 'a11y.credentialRules.list', cy: 'cc-credential-rules' };
     }
+    if (
+      constraint.type === 'PROJECT_MEMBERSHIP' &&
+      Array.isArray(constraint.projectIds) &&
+      constraint.projectIds.length
+    ) {
+      const items = constraint.projectIds.map((projectId) => ({ kindKey: null, text: projectId }));
+      return { items, labelKey: 'a11y.projectMembership.list', cy: 'cc-project-ids' };
+    }
+    if (
+      constraint.type === 'PROJECT_ROLE' &&
+      Array.isArray(constraint.assignments) &&
+      constraint.assignments.length
+    ) {
+      // Per Interpolation gerendert (kein Transloco-Parameter), daher ist Freitext unbedenklich.
+      const items = constraint.assignments.map((assignment) => ({
+        kindKey: null,
+        text: `${assignment.projectId} · ${assignment.role}`,
+      }));
+      return { items, labelKey: 'a11y.projectRole.list', cy: 'cc-project-roles' };
+    }
     return null;
   });
 }
@@ -130,6 +150,14 @@ function formatSummary(constraint: Constraint, transloco: TranslocoService): str
     case 'CREDENTIAL_ATTRIBUTE':
       return transloco.translate('constraint.CREDENTIAL_ATTRIBUTE.summary', {
         count: Array.isArray(constraint.rules) ? constraint.rules.length : 0,
+      });
+    case 'PROJECT_MEMBERSHIP':
+      return transloco.translate('constraint.PROJECT_MEMBERSHIP.summary', {
+        count: Array.isArray(constraint.projectIds) ? constraint.projectIds.length : 0,
+      });
+    case 'PROJECT_ROLE':
+      return transloco.translate('constraint.PROJECT_ROLE.summary', {
+        count: Array.isArray(constraint.assignments) ? constraint.assignments.length : 0,
       });
   }
 }

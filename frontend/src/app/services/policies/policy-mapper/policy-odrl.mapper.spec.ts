@@ -239,6 +239,93 @@ describe('policyToOdrl — Envelope & Kombinationen', () => {
   });
 });
 
+describe('constraintToOdrl — Projekt-Bausteine', () => {
+  const credentialType = 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership';
+  const projectId = `${credentialType}.credentialSubject.projectID`;
+  const roles = `${credentialType}.credentialSubject.roles`;
+
+  it('PROJECT_MEMBERSHIP → projectID / odrl:isAnyOf / Kennungen als String-Liste', () => {
+    expect(
+      constraintToOdrl({
+        type: 'PROJECT_MEMBERSHIP',
+        credentialType,
+        projectIds: ['P1', '1223523525326534636'],
+      }),
+    ).toEqual([
+      {
+        'odrl:leftOperand': { '@id': projectId },
+        'odrl:operator': { '@id': 'odrl:isAnyOf' },
+        'odrl:rightOperand': '["P1","1223523525326534636"]',
+      },
+    ]);
+  });
+
+  it('PROJECT_ROLE mit einer Zuordnung → projectID eq UND roles isAnyOf', () => {
+    expect(
+      constraintToOdrl({
+        type: 'PROJECT_ROLE',
+        credentialType,
+        assignments: [{ projectId: 'P1', role: 'Fachplaner' }],
+      }),
+    ).toEqual([
+      {
+        'odrl:leftOperand': { '@id': projectId },
+        'odrl:operator': { '@id': 'odrl:eq' },
+        'odrl:rightOperand': 'P1',
+      },
+      {
+        'odrl:leftOperand': { '@id': roles },
+        'odrl:operator': { '@id': 'odrl:isAnyOf' },
+        'odrl:rightOperand': '["Fachplaner"]',
+      },
+    ]);
+  });
+
+  it('PROJECT_ROLE mit mehreren Zuordnungen → ein odrl:or aus odrl:and je Zuordnung', () => {
+    const constraint: Constraint = {
+      type: 'PROJECT_ROLE',
+      credentialType,
+      assignments: [
+        { projectId: 'P1', role: 'Fachplaner' },
+        { projectId: 'P2', role: 'Auftraggeber' },
+      ],
+    };
+    const pair = (project: string, role: string) => ({
+      'odrl:and': [
+        {
+          'odrl:leftOperand': { '@id': projectId },
+          'odrl:operator': { '@id': 'odrl:eq' },
+          'odrl:rightOperand': project,
+        },
+        {
+          'odrl:leftOperand': { '@id': roles },
+          'odrl:operator': { '@id': 'odrl:isAnyOf' },
+          'odrl:rightOperand': JSON.stringify([role]),
+        },
+      ],
+    });
+    const orNode = { 'odrl:or': [pair('P1', 'Fachplaner'), pair('P2', 'Auftraggeber')] };
+    expect(constraintToOdrl(constraint)).toEqual([orNode]);
+
+    // In einer UND-Policy steht der odrl:or-Knoten neben den übrigen Constraints.
+    const dateRange: Constraint = {
+      type: 'DATE_RANGE',
+      startDate: '2027-01-01',
+      endDate: '2027-02-01',
+    };
+    expect(
+      constraintGroup(
+        buildPolicy({ logicalOperator: 'AND', constraints: [dateRange, constraint] }),
+      ),
+    ).toEqual({ 'odrl:and': [...constraintToOdrl(dateRange), orNode] });
+
+    // In einer ODER-Policy wird er ein Operand des äußeren odrl:or.
+    expect(
+      constraintGroup(buildPolicy({ logicalOperator: 'OR', constraints: [dateRange, constraint] })),
+    ).toEqual({ 'odrl:or': [{ 'odrl:and': constraintToOdrl(dateRange) }, orNode] });
+  });
+});
+
 describe('policyToOdrl — logische Verknüpfung (UND/ODER)', () => {
   const participant: Constraint = { type: 'PARTICIPANT_DID', dids: ['did:web:a.example'] };
   const dateRange: Constraint = {

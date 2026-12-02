@@ -141,6 +141,27 @@ export function splitCredentialValues(raw: string): string[] {
 }
 
 /**
+ * Projektkennung, bewusst locker geprüft (z.B. UUIDs oder rein numerische Kennungen): 1–100
+ * Zeichen aus Buchstaben, Ziffern, `.`, `_` und `-`. Ohne Komma, Leerraum und `{}` — Kommas trennen
+ * Einträge bei der Eingabe, und der Wert ist als Transloco-Parameter unbedenklich.
+ */
+export const PROJECT_ID_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
+
+export function isValidProjectId(value: unknown): value is string {
+  return typeof value === 'string' && PROJECT_ID_PATTERN.test(value);
+}
+
+/** Prüft eine Projektkennung vor dem Hinzufügen zur Liste; Duplikate exakt verglichen. */
+export function validateProjectIdCandidate(
+  candidate: string,
+  existing: readonly string[],
+): string | null {
+  if (!isValidProjectId(candidate)) return 'validation.projectIdInvalid';
+  if (existing.includes(candidate)) return 'validation.projectIdDuplicate';
+  return null;
+}
+
+/**
  * Zerlegt die Eingabe einer Chip-Liste (Teilnehmer, Teildatensätze) in einzelne Kandidaten.
  * Getrennt wird an Komma und Leerraum, damit auch mehrere eingefügte Werte (z.B. einer pro
  * Zeile) übernommen werden.
@@ -337,9 +358,77 @@ export function validateConstraint(constraint: Constraint, index = 0): Validatio
       );
       break;
     }
+    case 'PROJECT_MEMBERSHIP': {
+      errors.push(...validateProjectCredentialType(constraint.credentialType, prefix));
+      const field = `${prefix}.projectIds`;
+      // `projectIds` kann aus einem HTTP-Response stammen (siehe PARTICIPANT_DID).
+      const projectIds: unknown[] = Array.isArray(constraint.projectIds)
+        ? constraint.projectIds
+        : [];
+      if (!projectIds.length) {
+        errors.push({ field, messageKey: 'validation.projectIdsRequired' });
+      } else if (!projectIds.every(isValidProjectId)) {
+        errors.push({ field, messageKey: 'validation.projectIdInvalid' });
+      } else if (new Set(projectIds).size !== projectIds.length) {
+        errors.push({ field, messageKey: 'validation.projectIdDuplicate' });
+      }
+      break;
+    }
+    case 'PROJECT_ROLE': {
+      errors.push(...validateProjectCredentialType(constraint.credentialType, prefix));
+      const assignments: unknown[] = Array.isArray(constraint.assignments)
+        ? constraint.assignments
+        : [];
+      if (!assignments.length) {
+        errors.push({
+          field: `${prefix}.assignments`,
+          messageKey: 'validation.projectRoleAssignmentsRequired',
+        });
+      }
+      const seen = new Set<string>();
+      assignments.forEach((assignment, assignmentIndex) => {
+        const path = `${prefix}.assignments[${assignmentIndex}]`;
+        const { projectId, role } = (
+          typeof assignment === 'object' && assignment !== null ? assignment : {}
+        ) as Record<string, unknown>;
+        if (typeof projectId !== 'string' || !projectId) {
+          errors.push({ field: `${path}.projectId`, messageKey: 'validation.projectIdRequired' });
+        } else if (!isValidProjectId(projectId)) {
+          errors.push({ field: `${path}.projectId`, messageKey: 'validation.projectIdInvalid' });
+        }
+        if (typeof role !== 'string' || !role) {
+          errors.push({ field: `${path}.role`, messageKey: 'validation.projectRoleRequired' });
+        } else if (!isValidCredentialValue(role)) {
+          errors.push({ field: `${path}.role`, messageKey: 'validation.credentialValueInvalid' });
+        } else if (typeof projectId === 'string') {
+          // JSON als Schlüssel: eindeutig, auch wenn Kennung oder Rolle Sonderzeichen enthalten.
+          const key = JSON.stringify([projectId, role]);
+          if (seen.has(key)) {
+            errors.push({
+              field: `${path}.role`,
+              messageKey: 'validation.projectRoleAssignmentDuplicate',
+            });
+          }
+          seen.add(key);
+        }
+      });
+      break;
+    }
   }
 
   return errors;
+}
+
+/** Typ-IRI des Projekt-Credentials (Feld `credentialType` des Constraints). */
+function validateProjectCredentialType(credentialType: unknown, prefix: string): ValidationError[] {
+  const field = `${prefix}.credentialType`;
+  if (typeof credentialType !== 'string' || !credentialType) {
+    return [{ field, messageKey: 'validation.credentialTypeRequired' }];
+  }
+  if (!CREDENTIAL_TYPE_PATTERN.test(credentialType)) {
+    return [{ field, messageKey: 'validation.credentialTypeInvalid' }];
+  }
+  return [];
 }
 
 /** Prüft eine einzelne Credential-Regel; Fehler je Feld unter `<path>.<feld>`. */

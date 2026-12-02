@@ -2,7 +2,7 @@ package org.constructx.policyhub.policies.application.odrl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.constructx.policyhub.policies.api.dto.odrl.OdrlAtomicConstraintResponse;
+import org.constructx.policyhub.policies.api.dto.odrl.OdrlConstraintResponse;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -47,7 +47,7 @@ class OdrlConstraintMapperTest {
                 "\"2027-06-30\""
         );
 
-        List<OdrlAtomicConstraintResponse> results =
+        List<OdrlConstraintResponse> results =
                 OdrlConstraintMapper.constraintToOdrl(constraint);
 
         assertEquals(2, results.size());
@@ -152,7 +152,7 @@ class OdrlConstraintMapperTest {
                 """
         );
 
-        List<OdrlAtomicConstraintResponse> results =
+        List<OdrlConstraintResponse> results =
                 OdrlConstraintMapper.constraintToOdrl(constraint);
 
         assertEquals(3, results.size());
@@ -180,6 +180,79 @@ class OdrlConstraintMapperTest {
                         "\"[\\\"Gast\\\",\\\"Site Visitor\\\"]\""
                 ),
                 objectMapper.valueToTree(results.get(2))
+        );
+    }
+
+    @Test
+    void mapProjectMembership_mapsProjectIdsToIsAnyOfStringList() throws Exception {
+        JsonNode constraint = createConstraint(
+                "PROJECT_MEMBERSHIP",
+                """
+                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "projectIds": ["P1", "1223523525326534636"]
+                """
+        );
+
+        JsonNode expected = createExpectedWithLeftOperand(
+                "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.projectID",
+                "odrl:isAnyOf",
+                "\"[\\\"P1\\\",\\\"1223523525326534636\\\"]\""
+        );
+
+        assertSingleMapping(constraint, expected);
+    }
+
+    @Test
+    void mapProjectRole_withOneAssignment_mapsProjectIdAndRole() throws Exception {
+        JsonNode constraint = createConstraint(
+                "PROJECT_ROLE",
+                """
+                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "assignments": [{ "projectId": "P1", "role": "Fachplaner" }]
+                """
+        );
+
+        List<OdrlConstraintResponse> results = OdrlConstraintMapper.constraintToOdrl(constraint);
+
+        assertEquals(2, results.size());
+        assertEquals(
+                createExpectedWithLeftOperand(
+                        "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.projectID", "odrl:eq", "\"P1\""
+                ),
+                objectMapper.valueToTree(results.get(0))
+        );
+        assertEquals(
+                createExpectedWithLeftOperand(
+                        "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.roles",
+                        "odrl:isAnyOf",
+                        "\"[\\\"Fachplaner\\\"]\""
+                ),
+                objectMapper.valueToTree(results.get(1))
+        );
+    }
+
+    @Test
+    void mapProjectRole_withSeveralAssignments_mapsToOrOfAnds() throws Exception {
+        JsonNode constraint = createConstraint(
+                "PROJECT_ROLE",
+                """
+                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "assignments": [
+                  { "projectId": "P1", "role": "Fachplaner" },
+                  { "projectId": "P2", "role": "Auftraggeber" }
+                ]
+                """
+        );
+
+        List<OdrlConstraintResponse> results = OdrlConstraintMapper.constraintToOdrl(constraint);
+
+        assertEquals(1, results.size());
+        JsonNode or = objectMapper.valueToTree(results.get(0)).path("odrl:or");
+        assertEquals(2, or.size());
+        assertEquals("P2", or.get(1).path("odrl:and").get(0).path("odrl:rightOperand").asText());
+        assertEquals(
+                "[\"Auftraggeber\"]",
+                or.get(1).path("odrl:and").get(1).path("odrl:rightOperand").asText()
         );
     }
 
@@ -292,7 +365,7 @@ class OdrlConstraintMapperTest {
             JsonNode constraint,
             JsonNode expected
     ) {
-        List<OdrlAtomicConstraintResponse> results =
+        List<OdrlConstraintResponse> results =
                 OdrlConstraintMapper.constraintToOdrl(constraint);
 
         assertEquals(1, results.size());

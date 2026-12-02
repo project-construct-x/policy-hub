@@ -70,7 +70,7 @@ The backend controls `id`, `createdAt`, and `updatedAt`.
 ## Constraint contract
 
 Each constraint is a JSON object with a supported `type`. A constraint type may occur at most once
-in a policy. The current backend accepts all four types in both categories (`ACCESS` and
+in a policy. The current backend accepts all six types in both categories (`ACCESS` and
 `CONTRACT`). Constraint order is retained and determines ODRL operand order.
 
 | Type | Required fields | Current validation |
@@ -78,6 +78,8 @@ in a policy. The current backend accepts all four types in both categories (`ACC
 | `DATE_RANGE` | `startDate`, `endDate` | ISO calendar dates in `YYYY-MM-DD`; neither date may be before the backend's current local date, except that on update an unchanged `startDate` already stored in the policy stays valid (a running period remains editable); `startDate` must not be after `endDate`. |
 | `PARTICIPANT_DID` | `dids` | Non-empty array of strings; each entry must be a valid `did:web` identifier (host, optional port as `%3A<port>`, optional `:`-separated path segments; no surrounding whitespace, no commas) and entries must be unique, compared case-insensitively. Entries are stored as sent. Errors name the entry, e.g. `constraints[0].dids[1]`. |
 | `DATA_SUBSET` | `selectors` | Non-empty array of strings; each entry must match `^(field\|attribute\|submodel\|record):[A-Za-z0-9._~:/#-]+$` (no whitespace, no commas; colons are allowed for submodel URNs) and entries must be unique, compared exactly (case-sensitive: `materialName` and `MaterialName` may be different fields). Errors name the entry, e.g. `constraints[0].selectors[1]`. |
+| `PROJECT_MEMBERSHIP` | `credentialType`, `projectIds` | `credentialType` as for `CREDENTIAL_ATTRIBUTE` (default `https://w3id.org/construct-x/vc/project-credential/ProjectMembership`). `projectIds`: non-empty array, each `^[A-Za-z0-9._-]{1,100}$` (deliberately lenient, e.g. UUIDs), unique (exact). Errors name the entry, e.g. `constraints[0].projectIds[1]`. |
+| `PROJECT_ROLE` | `credentialType`, `assignments` | `credentialType` as above. `assignments`: non-empty array of `{ projectId, role }`; `projectId` as for `PROJECT_MEMBERSHIP`, `role` like a `CREDENTIAL_ATTRIBUTE` text value; no duplicate combination of project and role. Several assignments are combined with OR. Errors e.g. `constraints[0].assignments[1].role`. |
 | `CREDENTIAL_ATTRIBUTE` | `rules` | Non-empty array of rule objects `{ credentialType, attributePath, operator, value, values }`, combined with AND. `credentialType`: full https type IRI whose last segment starts with an uppercase letter, `^https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d{1,5})?(/[A-Za-z0-9._~-]+)*/[A-Z][A-Za-z0-9_-]*$` (e.g. `https://w3id.org/constructx/credentials/v0.1/MembershipCredential`). `attributePath`: path in the `credentialSubject`, `^[A-Za-z0-9_-]+(\[\d+\])*(\.[A-Za-z0-9_-]+(\[\d+\])*)*$` (e.g. `site.accessLevel`, `roles[0]`). `operator`: one of `eq`, `neq`, `gt`, `gteq`, `lt`, `lteq`, `isAnyOf`, `isNoneOf`. `gt`/`gteq`/`lt`/`lteq` need a number in `value` (`^-?\d+(\.\d+)?$`); `eq`/`neq` need `value` with 1–200 characters, no surrounding whitespace and none of `{ } [ ] " \`; `isAnyOf`/`isNoneOf` need a non-empty `values` array of such strings without duplicates. The field not used by the operator is ignored. Errors name the rule and field, e.g. `constraints[0].rules[1].attributePath`. |
 
 Unknown constraint types are rejected. Constraints are provisional domain concepts and may change
@@ -122,6 +124,8 @@ Current constraint mappings:
 | `DATE_RANGE` end | `cx:DataUsageEndDate` | `odrl:lteq` | `endDate` |
 | `PARTICIPANT_DID` | `edc:connector` (EDC namespace, not `cx:`) | `odrl:eq` | `dids` joined with `,` |
 | `DATA_SUBSET` | `https://w3id.org/construct-x/policy/DataSubset` | `odrl:isAnyOf` | `selectors` as JSON array |
+| `PROJECT_MEMBERSHIP` | `<credentialType>.credentialSubject.projectID` | `odrl:isAnyOf` | `projectIds` as **JSON string** of strings |
+| `PROJECT_ROLE` (per assignment) | `<credentialType>.credentialSubject.projectID` and `…roles` | `odrl:eq` and `odrl:isAnyOf` | `projectId`, and `[role]` as **JSON string** |
 | `CREDENTIAL_ATTRIBUTE` (one per rule) | `<credentialType>.credentialSubject.<attributePath>` | `odrl:<operator>` | `value`, or `values` as a **JSON string** |
 
 `PARTICIPANT_DID` is emitted as a single comma-separated string (no spaces), not as an array, which
@@ -137,6 +141,12 @@ left operand names the credential type and the attribute in its `credentialSubje
 the form the extension evaluates. If every value is a number, the list holds numbers (e.g. work
 packages `"[7,8]"`), otherwise strings (e.g. `"[\"consortium\",\"associated\"]"`). Each rule becomes one
 atomic constraint; like `DATE_RANGE`, several rules are wrapped in a nested `odrl:and` with `OR`.
+`PROJECT_MEMBERSHIP` and `PROJECT_ROLE` read the project credential, of which a consumer holds one
+per project (`credentialSubject`: `projectID`, `roles`). An assignment of `PROJECT_ROLE` therefore
+binds the role to the project with AND (`projectID eq` AND `roles isAnyOf`). With one assignment
+these two atomic constraints are treated like `DATE_RANGE`; with several assignments the constraint
+maps to a single node `{ "odrl:or": [ { "odrl:and": [...] }, { "odrl:and": [...] } ] }`, which is
+placed flat in `odrl:and` or as an operand of `odrl:or` like any other constraint.
 The frontend offers known attributes of the membership credential (`memberType`, `workpackages`)
 in business terms; this is presentation only, the backend accepts any credential type IRI.
 

@@ -106,6 +106,36 @@
           (rulesChange)="onRulesChange($event)"
         />
       }
+
+      @case ('PROJECT_MEMBERSHIP') {
+        <app-project-membership-input
+          [projectIds]="asProjectMembership(constraint()).projectIds"
+          [submitErrorKey]="errorKey('.projectIds')"
+          (projectIdsChange)="onProjectIdsChange($event)"
+          (pendingInputChange)="pendingInputChange.emit($event)"
+        />
+        <app-credential-type-advanced
+          [credentialType]="asProjectMembership(constraint()).credentialType"
+          [errorKey]="errorKey('.credentialType')"
+          [fieldId]="'project-membership-' + index()"
+          (credentialTypeChange)="onCredentialTypeChange($event)"
+        />
+      }
+
+      @case ('PROJECT_ROLE') {
+        <app-project-role-input
+          [assignments]="asProjectRole(constraint()).assignments"
+          [constraintIndex]="index()"
+          [errors]="errors()"
+          (assignmentsChange)="onAssignmentsChange($event)"
+        />
+        <app-credential-type-advanced
+          [credentialType]="asProjectRole(constraint()).credentialType"
+          [errorKey]="errorKey('.credentialType')"
+          [fieldId]="'project-role-' + index()"
+          (credentialTypeChange)="onCredentialTypeChange($event)"
+        />
+      }
     }
   </div>
 </article>

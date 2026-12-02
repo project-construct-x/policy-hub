@@ -65,6 +65,19 @@
       "error": "Fehler",
       "info": "Hinweis",
       "warning": "Warnung"
+    },
+    "projectMembership": {
+      "list": "Liste der Projekte",
+      "remove": "Projekt entfernen:",
+      "removed": "Projekt entfernt",
+      "added": "Projekte hinzugefügt: {{count}}"
+    },
+    "projectRole": {
+      "group": "Zuordnung {{number}}",
+      "list": "Liste der Zuordnungen aus Projekt und Rolle",
+      "remove": "Zuordnung {{number}} entfernen",
+      "removed": "Zuordnung entfernt",
+      "added": "Zuordnung hinzugefügt"
     }
   },
   "header": {
@@ -252,6 +265,7 @@
       },
       "CREDENTIAL_ATTRIBUTE": {
         "propertyLabel": "Merkmal",
+        "expertGroup": "Erweitert",
         "expertProperty": "Eigenes Merkmal",
         "expertHint": "Für Merkmale, die oben nicht angeboten werden. Erfordert die vollständige Typ-IRI des Credentials und den Pfad im credentialSubject.",
         "ruleLegend": "Regel {{number}}",
@@ -265,8 +279,24 @@
         "valueHintNumber": "Zahl, z. B. 4",
         "valuesLabel": "Werte",
         "valuesHint": "Mehrere Werte durch Komma getrennt",
-        "addRule": "Regel hinzufügen",
-        "workpackagesHint": "AP-Nummern, durch Komma getrennt, z. B. 7, 8"
+        "addRule": "Regel hinzufügen"
+      },
+      "PROJECT_MEMBERSHIP": {
+        "label": "Projekte",
+        "placeholder": "Projektkennung, z. B. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "hint": "Mit Enter oder Komma bestätigen. Mehrere Kennungen können auf einmal eingefügt werden."
+      },
+      "PROJECT_ROLE": {
+        "projectLabel": "Projektkennung",
+        "projectHint": "z. B. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "roleLabel": "Rolle",
+        "roleHint": "Aus der Liste wählen oder eigene Rolle eingeben",
+        "addAssignment": "Zuordnung hinzufügen"
+      },
+      "credentialTypeAdvanced": {
+        "summary": "Erweitert: Credential-Typ",
+        "label": "Credential-Typ (IRI)",
+        "hint": "Nur ändern, wenn ein anderes Projekt-Credential verwendet wird."
       }
     },
     "actions": {
@@ -339,6 +369,7 @@
         "label": "Mitgliedschaft",
         "memberType": {
           "label": "Partnerart",
+          "selectLabel": "Partnerart auswählen",
           "option": {
             "consortium": "Konsortialpartner",
             "associated": "Assoziierter Partner",
@@ -355,6 +386,8 @@
         },
         "workpackages": {
           "label": "Arbeitspakete",
+          "selectLabel": "Arbeitspakete auswählen",
+          "option": "AP {{number}}",
           "operator": {
             "isAnyOf": "an mindestens einem beteiligt",
             "isNoneOf": "an keinem beteiligt"
@@ -365,6 +398,18 @@
           }
         }
       }
+    },
+    "PROJECT_MEMBERSHIP": {
+      "label": "Projektmitgliedschaft",
+      "description": "Nur Teilnehmer, die Mitglied in mindestens einem der angegebenen Projekte sind.",
+      "legalText": "Nur Mitglieder der angegebenen Projekte dürfen auf die Daten zugreifen.",
+      "summary": "Projekte: {{count}}"
+    },
+    "PROJECT_ROLE": {
+      "label": "Projektrolle",
+      "description": "Nur Teilnehmer, die in einem Projekt eine bestimmte Rolle haben.",
+      "legalText": "Nur Teilnehmer mit der angegebenen Rolle im jeweiligen Projekt dürfen auf die Daten zugreifen.",
+      "summary": "Zuordnungen: {{count}}"
     }
   },
   "legalDescription": {
@@ -392,8 +437,11 @@
       "dateRange": "Die erteilte Berechtigung ist zeitlich befristet und gilt ausschließlich im Zeitraum vom {{start}} bis zum {{end}}. Vor Beginn und nach Ablauf dieses Zeitraums ist jegliche Nutzung der Daten unzulässig.",
       "participantDid": "Der Datenkonsument muss einer der folgenden, über ihre did:web-Identität benannten Teilnehmer sein: {{dids}}. Allen übrigen Teilnehmern ist jegliche Nutzung der Daten untersagt.",
       "dataSubset": "Dem Datenkonsumenten werden ausschließlich die folgenden Teile des Datensatzes bereitgestellt: {{selectors}}. Auf alle übrigen Bestandteile des Datensatzes erstreckt sich die Berechtigung nicht; ihre Nutzung ist untersagt.",
-      "credentialAttribute": "Der Datenkonsument muss über von vertrauenswürdigen Ausstellern ausgestellte Verifiable Credentials verfügen, die alle folgenden Regeln erfüllen: {{rules}}. Fehlt ein Credential oder ein Attribut, ist die Nutzung der Daten untersagt."
-    }
+      "credentialAttribute": "Der Datenkonsument muss über von vertrauenswürdigen Ausstellern ausgestellte Verifiable Credentials verfügen, die alle folgenden Regeln erfüllen: {{rules}}. Fehlt ein Credential oder ein Attribut, ist die Nutzung der Daten untersagt.",
+      "projectMembership": "Der Datenkonsument muss nachweislich Mitglied in mindestens einem der folgenden Projekte sein: {{projects}}. Allen übrigen Teilnehmern ist jegliche Nutzung der Daten untersagt.",
+      "projectRole": "Der Datenkonsument muss in mindestens einer der folgenden Zuordnungen die angegebene Rolle im jeweiligen Projekt nachweislich innehaben: {{assignments}}. Eine Rolle in einem anderen Projekt genügt nicht."
+    },
+    "projectRoleItem": "Projekt „{{project}}“ als „{{role}}“"
   },
   "validation": {
     "policyIdRequired": "Policy-ID ist erforderlich",
@@ -424,10 +472,16 @@
     "credentialValueNumber": "Bitte eine Zahl angeben, z. B. 4 oder 2.5",
     "credentialValueInvalid": "Werte dürfen keine Klammern, Anführungszeichen oder Backslashes enthalten und nicht mit Leerzeichen beginnen oder enden",
     "credentialValueNotAllowed": "Bitte nur Werte aus der Auswahl verwenden",
-    "credentialValueInteger": "Bitte nur ganze Zahlen ab 1 angeben, z. B. 7, 8",
     "credentialValuesRequired": "Bitte mindestens einen Wert auswählen oder angeben",
     "credentialValuesDuplicate": "Jeder Wert darf nur einmal vorkommen",
-    "policyIdInvalidChars": "Nur Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich erlaubt (Beginn mit Buchstabe oder Ziffer)"
+    "policyIdInvalidChars": "Nur Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich erlaubt (Beginn mit Buchstabe oder Ziffer)",
+    "projectIdsRequired": "Bitte mindestens ein Projekt angeben",
+    "projectIdRequired": "Bitte die Projektkennung angeben",
+    "projectIdInvalid": "Die Projektkennung darf nur Buchstaben, Ziffern sowie . _ - enthalten (max. 100 Zeichen)",
+    "projectIdDuplicate": "Dieses Projekt ist bereits in der Liste",
+    "projectRoleRequired": "Bitte eine Rolle angeben",
+    "projectRoleAssignmentsRequired": "Bitte mindestens eine Zuordnung anlegen",
+    "projectRoleAssignmentDuplicate": "Diese Kombination aus Projekt und Rolle gibt es bereits"
   },
   "deleteDialog": {
     "title": "Policy löschen",

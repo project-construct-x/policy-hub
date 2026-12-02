@@ -7,6 +7,7 @@ import {
 import { Constraint } from '@shared/types/constraint.model';
 import { Page, PageRequest } from '@shared/types/page.model';
 import { MEMBERSHIP_CREDENTIAL_TYPE } from '@features/policies/builder/metadata/credential-attribute.data';
+import { DEFAULT_PROJECT_CREDENTIAL_TYPE } from '@features/policies/builder/metadata/project-credential.data';
 import { BehaviorSubject } from 'rxjs';
 
 export type PolicyMockMode = 'empty' | 'few' | 'many';
@@ -190,7 +191,22 @@ function generatePolicies(mode: PolicyMockMode): Policy[] {
           id: '00000000-0000-0000-0000-000000000010',
           policyId: 'qualitaetssicherung-befristet-2027',
           category: 'CONTRACT',
-          constraints: [{ type: 'DATE_RANGE', startDate: '2026-07-01', endDate: '2027-12-31' }],
+          constraints: [
+            { type: 'DATE_RANGE', startDate: '2026-07-01', endDate: '2027-12-31' },
+            {
+              type: 'PROJECT_MEMBERSHIP',
+              credentialType: DEFAULT_PROJECT_CREDENTIAL_TYPE,
+              projectIds: ['58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7'],
+            },
+            {
+              type: 'PROJECT_ROLE',
+              credentialType: DEFAULT_PROJECT_CREDENTIAL_TYPE,
+              assignments: [
+                { projectId: '58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7', role: 'Fachplaner' },
+                { projectId: '58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7', role: 'Auftraggeber' },
+              ],
+            },
+          ],
           createdAt: '2026-02-15T10:00:00Z',
           updatedAt: '2026-04-18T08:45:00Z',
         }),
