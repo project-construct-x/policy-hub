@@ -8,11 +8,14 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { ErrorStateMatcher, MatNativeDateModule } from '@angular/material/core';
 import {
   Constraint,
+  CredentialAttributeConstraint,
+  CredentialRule,
   DataSubsetConstraint,
   DateRangeConstraint,
-  FrameworkAgreementConstraint,
-  MembershipConstraint,
   ParticipantDidConstraint,
+  ProjectMembershipConstraint,
+  ProjectRoleAssignment,
+  ProjectRoleConstraint,
 } from '@shared/types/constraint.model';
 import { CONSTRAINT_METADATA } from '@features/policies/builder/metadata/constraint-metadata';
 import {
@@ -21,6 +24,10 @@ import {
 } from '@features/policies/builder/validators/constraint-validators';
 import { ParticipantDidInputComponent } from '@features/policies/builder/components/participant-did-input/participant-did-input.component';
 import { DataSubsetInputComponent } from '@features/policies/builder/components/data-subset-input/data-subset-input.component';
+import { CredentialRulesInputComponent } from '@features/policies/builder/components/credential-rules-input/credential-rules-input.component';
+import { ProjectMembershipInputComponent } from '@features/policies/builder/components/project-membership-input/project-membership-input.component';
+import { ProjectRoleInputComponent } from '@features/policies/builder/components/project-role-input/project-role-input.component';
+import { CredentialTypeAdvancedComponent } from '@features/policies/builder/components/credential-type-advanced/credential-type-advanced.component';
 
 @Component({
   selector: 'app-constraint-editor-card',
@@ -34,6 +41,10 @@ import { DataSubsetInputComponent } from '@features/policies/builder/components/
     MatNativeDateModule,
     ParticipantDidInputComponent,
     DataSubsetInputComponent,
+    CredentialRulesInputComponent,
+    ProjectMembershipInputComponent,
+    ProjectRoleInputComponent,
+    CredentialTypeAdvancedComponent,
   ],
   templateUrl: './constraint-editor-card.component.html',
   styleUrl: './constraint-editor-card.component.scss',
@@ -108,20 +119,23 @@ export class ConstraintEditorCardComponent {
     isErrorState: () => this.hasError('.endDate'),
   };
 
-  asMembership(constraint: Constraint): MembershipConstraint {
-    return constraint as MembershipConstraint;
-  }
   asDateRange(constraint: Constraint): DateRangeConstraint {
     return constraint as DateRangeConstraint;
-  }
-  asFramework(constraint: Constraint): FrameworkAgreementConstraint {
-    return constraint as FrameworkAgreementConstraint;
   }
   asParticipantDid(constraint: Constraint): ParticipantDidConstraint {
     return constraint as ParticipantDidConstraint;
   }
   asDataSubset(constraint: Constraint): DataSubsetConstraint {
     return constraint as DataSubsetConstraint;
+  }
+  asCredentialAttribute(constraint: Constraint): CredentialAttributeConstraint {
+    return constraint as CredentialAttributeConstraint;
+  }
+  asProjectMembership(constraint: Constraint): ProjectMembershipConstraint {
+    return constraint as ProjectMembershipConstraint;
+  }
+  asProjectRole(constraint: Constraint): ProjectRoleConstraint {
+    return constraint as ProjectRoleConstraint;
   }
 
   onDidsChange(dids: string[]): void {
@@ -130,6 +144,26 @@ export class ConstraintEditorCardComponent {
 
   onSelectorsChange(selectors: string[]): void {
     this.constraintChange.emit({ ...this.asDataSubset(this.constraint()), selectors });
+  }
+
+  onRulesChange(rules: CredentialRule[]): void {
+    this.constraintChange.emit({ ...this.asCredentialAttribute(this.constraint()), rules });
+  }
+
+  onProjectIdsChange(projectIds: string[]): void {
+    this.constraintChange.emit({ ...this.asProjectMembership(this.constraint()), projectIds });
+  }
+
+  onAssignmentsChange(assignments: ProjectRoleAssignment[]): void {
+    this.constraintChange.emit({ ...this.asProjectRole(this.constraint()), assignments });
+  }
+
+  /** Typ-IRI des Projekt-Credentials (beide Projekt-Bausteine haben das Feld). */
+  onCredentialTypeChange(credentialType: string): void {
+    const constraint = this.constraint();
+    if (constraint.type === 'PROJECT_MEMBERSHIP' || constraint.type === 'PROJECT_ROLE') {
+      this.constraintChange.emit({ ...constraint, credentialType });
+    }
   }
 
   onStartDateChange(value: Date | null): void {

@@ -15,42 +15,33 @@ import {
 describe('getAllowedConstraintTypes', () => {
   it('erlaubt alle Typen (inkl. DATE_RANGE) für ACCESS', () => {
     expect(getAllowedConstraintTypes('ACCESS')).toEqual([
-      'MEMBERSHIP',
       'DATE_RANGE',
-      'FRAMEWORK_AGREEMENT',
       'PARTICIPANT_DID',
       'DATA_SUBSET',
+      'CREDENTIAL_ATTRIBUTE',
+      'PROJECT_MEMBERSHIP',
+      'PROJECT_ROLE',
     ]);
   });
 
   it('erlaubt alle Typen für CONTRACT', () => {
     expect(getAllowedConstraintTypes('CONTRACT')).toEqual([
-      'MEMBERSHIP',
       'DATE_RANGE',
-      'FRAMEWORK_AGREEMENT',
       'PARTICIPANT_DID',
       'DATA_SUBSET',
+      'CREDENTIAL_ATTRIBUTE',
+      'PROJECT_MEMBERSHIP',
+      'PROJECT_ROLE',
     ]);
   });
 });
 
 describe('buildDefaultConstraint', () => {
-  it('MEMBERSHIP → value "active"', () => {
-    expect(buildDefaultConstraint('MEMBERSHIP')).toEqual({ type: 'MEMBERSHIP', value: 'active' });
-  });
-
   it('DATE_RANGE → leere Datumsangaben (per Validator ungültig, bis Nutzer welche wählt)', () => {
     expect(buildDefaultConstraint('DATE_RANGE')).toEqual({
       type: 'DATE_RANGE',
       startDate: '',
       endDate: '',
-    });
-  });
-
-  it('FRAMEWORK_AGREEMENT → Default-Agreement DataExchangeGovernance', () => {
-    expect(buildDefaultConstraint('FRAMEWORK_AGREEMENT')).toEqual({
-      type: 'FRAMEWORK_AGREEMENT',
-      agreement: 'DataExchangeGovernance',
     });
   });
 
@@ -64,21 +55,49 @@ describe('buildDefaultConstraint', () => {
   it('DATA_SUBSET → leere Liste (per Validator ungültig, bis Nutzer Selektoren ergänzt)', () => {
     expect(buildDefaultConstraint('DATA_SUBSET')).toEqual({ type: 'DATA_SUBSET', selectors: [] });
   });
+
+  it('PROJECT_MEMBERSHIP / PROJECT_ROLE → Default-Credential, leer bzw. eine leere Zuordnung', () => {
+    expect(buildDefaultConstraint('PROJECT_MEMBERSHIP')).toEqual({
+      type: 'PROJECT_MEMBERSHIP',
+      credentialType: 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership',
+      projectIds: [],
+    });
+    expect(buildDefaultConstraint('PROJECT_ROLE')).toEqual({
+      type: 'PROJECT_ROLE',
+      credentialType: 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership',
+      assignments: [{ projectId: '', role: '' }],
+    });
+  });
+
+  it('CREDENTIAL_ATTRIBUTE → eine Regel auf die Partnerart, noch ohne Auswahl', () => {
+    expect(buildDefaultConstraint('CREDENTIAL_ATTRIBUTE')).toEqual({
+      type: 'CREDENTIAL_ATTRIBUTE',
+      rules: [
+        {
+          credentialType: 'https://w3id.org/constructx/credentials/v0.1/MembershipCredential',
+          attributePath: 'memberType',
+          operator: 'isAnyOf',
+          value: '',
+          values: [],
+        },
+      ],
+    });
+  });
 });
 
 describe('orderConstraints', () => {
   it('stellt immer geltende Constraints (DATA_SUBSET) stabil ans Ende', () => {
     const subset: Constraint = { type: 'DATA_SUBSET', selectors: ['field:a'] };
-    const membership: Constraint = { type: 'MEMBERSHIP', value: 'active' };
+    const dateRange: Constraint = { type: 'DATE_RANGE', startDate: '', endDate: '' };
     const did: Constraint = { type: 'PARTICIPANT_DID', dids: ['did:web:a.example'] };
 
-    expect(orderConstraints([subset, membership, did])).toEqual([membership, did, subset]);
+    expect(orderConstraints([subset, dateRange, did])).toEqual([dateRange, did, subset]);
   });
 
   it('lässt die Reihenfolge ohne immer geltende Constraints unverändert', () => {
     const list: Constraint[] = [
       { type: 'PARTICIPANT_DID', dids: [] },
-      { type: 'MEMBERSHIP', value: 'active' },
+      { type: 'DATE_RANGE', startDate: '', endDate: '' },
     ];
     expect(orderConstraints(list)).toEqual(list);
   });
@@ -86,7 +105,7 @@ describe('orderConstraints', () => {
 
 describe('connectorKeyAfter', () => {
   const list: Constraint[] = [
-    { type: 'MEMBERSHIP', value: 'active' },
+    { type: 'DATE_RANGE', startDate: '', endDate: '' },
     { type: 'PARTICIPANT_DID', dids: [] },
     { type: 'DATA_SUBSET', selectors: [] },
   ];
@@ -132,13 +151,13 @@ describe('isKnownConstraintType / keepKnownConstraints', () => {
 
   it('filtert unbekannte Constraints heraus und erhält die bekannten', () => {
     const constraints = [
-      { type: 'MEMBERSHIP', value: 'active' },
+      { type: 'PARTICIPANT_DID', dids: ['did:web:a.example'] },
       { type: 'FOO' },
       { type: 'DATE_RANGE', startDate: '2027-01-01', endDate: '2027-12-31' },
     ] as unknown as Constraint[];
 
     expect(keepKnownConstraints(constraints)).toEqual([
-      { type: 'MEMBERSHIP', value: 'active' },
+      { type: 'PARTICIPANT_DID', dids: ['did:web:a.example'] },
       { type: 'DATE_RANGE', startDate: '2027-01-01', endDate: '2027-12-31' },
     ]);
   });

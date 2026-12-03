@@ -1,0 +1,101 @@
+<div class="pri" *transloco="let t">
+  @for (assignment of assignments(); track $index; let assignmentIndex = $index, last = $last) {
+    <div
+      class="pri__row"
+      role="group"
+      [attr.aria-label]="t('a11y.projectRole.group', { number: assignmentIndex + 1 })"
+      [attr.data-cy]="'project-role-row-' + assignmentIndex"
+    >
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pri__project">
+        <mat-label>{{ t('policyBuilder.constraint.PROJECT_ROLE.projectLabel') }}</mat-label>
+        <input
+          matInput
+          [name]="fieldName(assignmentIndex, 'projectId')"
+          [ngModel]="assignment.projectId"
+          (ngModelChange)="update(assignmentIndex, { projectId: $event })"
+          (blur)="trimField(assignmentIndex, 'projectId')"
+          [errorStateMatcher]="errorStateMatcher(assignmentIndex, 'projectId')"
+          autocomplete="off"
+          spellcheck="false"
+          [attr.data-cy]="'project-role-project-' + assignmentIndex"
+        />
+        @if (errorKey(assignmentIndex, 'projectId'); as key) {
+          <mat-error [attr.data-cy]="'project-role-project-error-' + assignmentIndex">{{
+            t(key)
+          }}</mat-error>
+        } @else {
+          <mat-hint>{{ t('policyBuilder.constraint.PROJECT_ROLE.projectHint') }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="pri__role">
+        <mat-label>{{ t('policyBuilder.constraint.PROJECT_ROLE.roleLabel') }}</mat-label>
+        <input
+          matInput
+          [name]="fieldName(assignmentIndex, 'role')"
+          [ngModel]="assignment.role"
+          (ngModelChange)="update(assignmentIndex, { role: $event })"
+          (blur)="trimField(assignmentIndex, 'role')"
+          [errorStateMatcher]="errorStateMatcher(assignmentIndex, 'role')"
+          [matAutocomplete]="roleSuggestionPanel"
+          autocomplete="off"
+          [attr.data-cy]="'project-role-role-' + assignmentIndex"
+        />
+        <mat-autocomplete #roleSuggestionPanel="matAutocomplete" class="con-x-select-panel">
+          @for (suggestion of roleSuggestions(assignment.role); track suggestion) {
+            <mat-option
+              [value]="suggestion"
+              [attr.data-cy]="'project-role-suggestion-' + suggestion"
+            >
+              {{ suggestion }}
+            </mat-option>
+          }
+        </mat-autocomplete>
+        @if (errorKey(assignmentIndex, 'role'); as key) {
+          <mat-error [attr.data-cy]="'project-role-role-error-' + assignmentIndex">{{
+            t(key)
+          }}</mat-error>
+        } @else {
+          <mat-hint>{{ t('policyBuilder.constraint.PROJECT_ROLE.roleHint') }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <!-- Löschen gibt es erst ab zwei Zuordnungen; die letzte bleibt immer erhalten. -->
+      @if (assignments().length > 1) {
+        <button
+          con-x-button
+          variant="icon"
+          color="neutral"
+          type="button"
+          class="pri__remove"
+          [attr.aria-label]="t('a11y.projectRole.remove', { number: assignmentIndex + 1 })"
+          (click)="removeAssignment(assignmentIndex)"
+          [attr.data-cy]="'project-role-remove-' + assignmentIndex"
+        >
+          <mat-icon aria-hidden="true">delete</mat-icon>
+        </button>
+      }
+    </div>
+
+    @if (!last) {
+      <div class="pri__connector" aria-hidden="true" data-cy="project-role-connector">
+        <span>{{ t('policyBuilder.orConnector') }}</span>
+      </div>
+    }
+  }
+
+  @if (assignmentsErrorKey(); as key) {
+    <p class="pri__error" role="alert">{{ t(key) }}</p>
+  }
+
+  <button
+    con-x-button
+    variant="outlined"
+    type="button"
+    class="pri__add"
+    (click)="addAssignment()"
+    data-cy="project-role-add"
+  >
+    {{ t('policyBuilder.constraint.PROJECT_ROLE.addAssignment') }}
+  </button>
+</div>

@@ -1,21 +1,32 @@
 import { TranslocoService } from '@jsverse/transloco';
-import { alwaysApplies, Constraint } from '@shared/types/constraint.model';
+import { alwaysApplies, Constraint, credentialValueKind } from '@shared/types/constraint.model';
 import { logicalOperatorOf, Policy } from '@shared/types/policy.model';
 import {
   CONSTRAINT_METADATA,
   keepKnownConstraints,
   orderConstraints,
 } from '@features/policies/builder/metadata/constraint-metadata';
-import { FRAMEWORK_AGREEMENT_VALUE } from '@features/policies/builder/metadata/framework-agreement.data';
 import { dataSubsetKindOption } from '@features/policies/builder/metadata/data-subset.data';
 import {
+  credentialOperatorOption,
+  knownCredentialFor,
+  knownPropertyDisplayValues,
+  knownPropertyOf,
+  knownPropertyOperator,
+} from '@features/policies/builder/metadata/credential-attribute.data';
+import {
+  CREDENTIAL_ATTRIBUTE_PATH_PATTERN,
+  CREDENTIAL_NUMBER_PATTERN,
+  CREDENTIAL_TYPE_PATTERN,
+  isValidCredentialValue,
   isValidDidWeb,
+  isValidProjectId,
   parseDataSubsetSelector,
 } from '@features/policies/builder/validators/constraint-validators';
 
 /**
  * Anzeigewert für Constraint-Inhalte, die nicht aus der Metadaten-Registry stammen —
- * etwa weil das Backend einen unbekannten Rahmenvertrag geliefert hat.
+ * etwa weil das Backend einen ungültigen Wert geliefert hat.
  */
 const UNKNOWN_VALUE = '—';
 
@@ -177,9 +188,9 @@ function introKey(category: Policy['category'], anyOf: boolean): string {
  * `interpolationMatcher` liefert bei jedem Zugriff ein frisches RegExp mit `lastIndex = 0`).
  * Ein Parameterwert, der selbst `{{…}}` enthält, wird dadurch ein zweites Mal aufgelöst:
  * `{{legalDescription.unrestricted}}` schiebt einen fremden Satz in die Erläuterung, und
- * `{{agreement}}` ersetzt sich endlos selbst — die Schleife terminiert nie und der Tab friert ein.
+ * `{{start}}` ersetzt sich endlos selbst — die Schleife terminiert nie und der Tab friert ein.
  *
- * Constraint-Werte stammen nicht nur aus der UI (dort sind sie durch Dropdown bzw. Konstante
+ * Constraint-Werte stammen nicht nur aus der UI (dort sind sie durch die Eingabe-Validierung
  * gedeckelt), sondern auch aus `GET /v1/policies/:id`. Ein HTTP-Response ist Eingabe; der
  * `Constraint`-Typ ist nur ein Compile-Zeit-Versprechen. Deshalb: nur Werte weiterreichen,
  * die nachweislich aus der Metadaten-Registry stammen.
@@ -193,17 +204,6 @@ function buildClause(constraint: Constraint, transloco: TranslocoService, lang?:
       return transloco.translate(
         'legalDescription.clause.dateRange',
         { start: formatDate(constraint.startDate), end: formatDate(constraint.endDate) },
-        lang,
-      );
-    case 'FRAMEWORK_AGREEMENT':
-      return transloco.translate(
-        'legalDescription.clause.frameworkAgreement',
-        {
-          agreement:
-            constraint.agreement === FRAMEWORK_AGREEMENT_VALUE
-              ? constraint.agreement
-              : UNKNOWN_VALUE,
-        },
         lang,
       );
     case 'PARTICIPANT_DID':
@@ -222,7 +222,27 @@ function buildClause(constraint: Constraint, transloco: TranslocoService, lang?:
         { selectors: formatSelectors(constraint.selectors, transloco, lang) },
         lang,
       );
-    case 'MEMBERSHIP':
+    case 'CREDENTIAL_ATTRIBUTE':
+      // Typnamen, Pfade und Werte sind Freitext: nur Werte im strikten Format der Validierung
+      // (kein `{}`), der Operator wird über die Registry übersetzt.
+      return transloco.translate(
+        'legalDescription.clause.credentialAttribute',
+        { rules: formatCredentialRules(constraint.rules, transloco, lang) },
+        lang,
+      );
+    case 'PROJECT_MEMBERSHIP':
+      // Projektkennungen sind Freitext: nur im strikten Format (kein `{}`), sonst `UNKNOWN_VALUE`.
+      return transloco.translate(
+        'legalDescription.clause.projectMembership',
+        { projects: formatProjectIds(constraint.projectIds, transloco, lang) },
+        lang,
+      );
+    case 'PROJECT_ROLE':
+      return transloco.translate(
+        'legalDescription.clause.projectRole',
+        { assignments: formatProjectRoleAssignments(constraint.assignments, transloco, lang) },
+        lang,
+      );
     default:
       return base;
   }
@@ -245,6 +265,142 @@ function formatSelectors(selectors: unknown, transloco: TranslocoService, lang?:
     );
   }
   return items.join(', ');
+}
+
+/** Regeln durch Semikolon getrennt; ist eine Regel ungültig, insgesamt `UNKNOWN_VALUE`. */
+function formatCredentialRules(rules: unknown, transloco: TranslocoService, lang?: string): string {
+  if (!Array.isArray(rules) || !rules.length) return UNKNOWN_VALUE;
+  const items: string[] = [];
+  for (const rule of rules) {
+    const item = formatCredentialRule(rule, transloco, lang);
+    if (item === null) return UNKNOWN_VALUE;
+    items.push(item);
+  }
+  return items.join('; ');
+}
+
+/** z.B. `Credential SiteAccessCredential, Attribut „accessLevel“ größer oder gleich 4`. */
+function formatCredentialRule(
+  rule: unknown,
+  transloco: TranslocoService,
+  lang?: string,
+): string | null {
+  if (typeof rule !== 'object' || rule === null) return null;
+  const knownItem = formatKnownCredentialRule(rule, transloco, lang);
+  if (knownItem !== undefined) return knownItem;
+
+  const { credentialType, attributePath, operator, value, values } = rule as Record<
+    string,
+    unknown
+  >;
+  const option = credentialOperatorOption(operator);
+  if (
+    !option ||
+    typeof credentialType !== 'string' ||
+    !CREDENTIAL_TYPE_PATTERN.test(credentialType) ||
+    typeof attributePath !== 'string' ||
+    !CREDENTIAL_ATTRIBUTE_PATH_PATTERN.test(attributePath)
+  ) {
+    return null;
+  }
+
+  const quote = (text: string) =>
+    transloco.translate('legalDescription.credentialValue', { value: text }, lang);
+  let formattedValue: string;
+  switch (credentialValueKind(option.operator)) {
+    case 'number':
+      if (typeof value !== 'string' || !CREDENTIAL_NUMBER_PATTERN.test(value)) return null;
+      formattedValue = value;
+      break;
+    case 'text':
+      if (!isValidCredentialValue(value)) return null;
+      formattedValue = quote(value);
+      break;
+    case 'list':
+      if (!Array.isArray(values) || !values.length || !values.every(isValidCredentialValue)) {
+        return null;
+      }
+      formattedValue = values.map(quote).join(', ');
+      break;
+  }
+
+  return transloco.translate(
+    'legalDescription.credentialRuleItem',
+    {
+      credential: credentialType,
+      attribute: attributePath,
+      operator: transloco.translate(option.labelKey, undefined, lang),
+      value: formattedValue,
+    },
+    lang,
+  );
+}
+
+/**
+ * Regel auf ein bekanntes Merkmal in fachlicher Sprache, z.B. `Mitgliedschaft: an mindestens einem
+ * der Arbeitspakete 7, 8 beteiligt`. `undefined`, wenn die Regel kein bekanntes Merkmal betrifft;
+ * `null`, wenn ein Wert nicht erlaubt ist.
+ */
+function formatKnownCredentialRule(
+  rule: object,
+  transloco: TranslocoService,
+  lang?: string,
+): string | null | undefined {
+  const property = knownPropertyOf(rule);
+  if (!property) return undefined;
+  const operator = knownPropertyOperator(property, (rule as Record<string, unknown>)['operator']);
+  const credential = knownCredentialFor(property);
+  const displayValues = knownPropertyDisplayValues(
+    property,
+    (rule as Record<string, unknown>)['values'],
+  );
+  if (!operator || !credential || !displayValues) return null;
+
+  const values = displayValues
+    .map((item) =>
+      'labelKey' in item ? transloco.translate(item.labelKey, undefined, lang) : item.text,
+    )
+    .join(', ');
+  return transloco.translate(
+    'legalDescription.knownCredentialRuleItem',
+    {
+      credential: transloco.translate(credential.labelKey, undefined, lang),
+      rule: transloco.translate(operator.legalKey, { values }, lang),
+    },
+    lang,
+  );
+}
+
+/** z.B. `„P1“, „P2“`; bei einem ungültigen Eintrag `UNKNOWN_VALUE`. */
+function formatProjectIds(projectIds: unknown, transloco: TranslocoService, lang?: string): string {
+  if (!Array.isArray(projectIds) || !projectIds.length || !projectIds.every(isValidProjectId)) {
+    return UNKNOWN_VALUE;
+  }
+  return projectIds
+    .map((projectId) =>
+      transloco.translate('legalDescription.credentialValue', { value: projectId }, lang),
+    )
+    .join(', ');
+}
+
+/** z.B. `Projekt „P1“ als „Fachplaner“; Projekt „P2“ als „Bauleitung“`. */
+function formatProjectRoleAssignments(
+  assignments: unknown,
+  transloco: TranslocoService,
+  lang?: string,
+): string {
+  if (!Array.isArray(assignments) || !assignments.length) return UNKNOWN_VALUE;
+  const items: string[] = [];
+  for (const assignment of assignments) {
+    const { projectId, role } = (
+      typeof assignment === 'object' && assignment !== null ? assignment : {}
+    ) as Record<string, unknown>;
+    if (!isValidProjectId(projectId) || !isValidCredentialValue(role)) return UNKNOWN_VALUE;
+    items.push(
+      transloco.translate('legalDescription.projectRoleItem', { project: projectId, role }, lang),
+    );
+  }
+  return items.join('; ');
 }
 
 function formatDids(dids: unknown): string {

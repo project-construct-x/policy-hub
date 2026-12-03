@@ -54,11 +54,30 @@
       "removed": "Data subset removed",
       "added": "Data subsets added: {{count}}"
     },
+    "credentialRules": {
+      "list": "List of credential rules",
+      "remove": "Remove rule {{number}}",
+      "removed": "Rule removed",
+      "added": "Rule added"
+    },
     "severity": {
       "success": "Success",
       "error": "Error",
       "info": "Information",
       "warning": "Warning"
+    },
+    "projectMembership": {
+      "list": "List of projects",
+      "remove": "Remove project:",
+      "removed": "Project removed",
+      "added": "Projects added: {{count}}"
+    },
+    "projectRole": {
+      "group": "Assignment {{number}}",
+      "list": "List of project and role assignments",
+      "remove": "Remove assignment {{number}}",
+      "removed": "Assignment removed",
+      "added": "Assignment added"
     }
   },
   "header": {
@@ -220,17 +239,11 @@
     "constraint": {
       "empty": "No constraints added yet. Without constraints this policy allows everything.",
       "remove": "Remove constraint",
-      "MEMBERSHIP": {
-        "hint": "The consumer must be an active member of the dataspace. No further configuration required."
-      },
       "DATE_RANGE": {
         "label": "Time period",
         "startLabel": "Start date",
         "endLabel": "End date",
         "hint": "Choose a start date from today onwards. For a period that is already running, the start date is kept and the end date can be extended."
-      },
-      "FRAMEWORK_AGREEMENT": {
-        "hint": "The consumer must have agreed to this framework agreement:"
       },
       "PARTICIPANT_DID": {
         "label": "Participants (did:web)",
@@ -249,6 +262,41 @@
           "record": "Identifier of the record, e.g., 2027-Q1"
         },
         "alwaysApplies": "This constraint always applies in addition, even with OR combination. Filtering is done by the delivering service."
+      },
+      "CREDENTIAL_ATTRIBUTE": {
+        "propertyLabel": "Attribute",
+        "expertGroup": "Advanced",
+        "expertProperty": "Custom attribute",
+        "expertHint": "For attributes not offered above. Requires the full type IRI of the credential and the path in the credentialSubject.",
+        "ruleLegend": "Rule {{number}}",
+        "credentialTypeLabel": "Credential type",
+        "credentialTypeHint": "Full type IRI, e.g. https://w3id.org/constructx/credentials/v0.1/MembershipCredential",
+        "attributePathLabel": "Attribute",
+        "attributePathHint": "Path in the credentialSubject, e.g. roles[0] or site.accessLevel",
+        "operatorLabel": "Comparison",
+        "valueLabel": "Value",
+        "valueHintText": "e.g. true or site-management",
+        "valueHintNumber": "Number, e.g. 4",
+        "valuesLabel": "Values",
+        "valuesHint": "Separate multiple values with commas",
+        "addRule": "Add rule"
+      },
+      "PROJECT_MEMBERSHIP": {
+        "label": "Projects",
+        "placeholder": "Project ID, e.g. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "hint": "Confirm with Enter or comma. Several IDs can be pasted at once."
+      },
+      "PROJECT_ROLE": {
+        "projectLabel": "Project ID",
+        "projectHint": "e.g. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "roleLabel": "Role",
+        "roleHint": "Choose from the list or enter your own role",
+        "addAssignment": "Add assignment"
+      },
+      "credentialTypeAdvanced": {
+        "summary": "Advanced: credential type",
+        "label": "Credential type (IRI)",
+        "hint": "Only change this if a different project credential is used."
       }
     },
     "actions": {
@@ -269,21 +317,10 @@
     }
   },
   "constraint": {
-    "MEMBERSHIP": {
-      "label": "Membership",
-      "description": "Active dataspace membership required.",
-      "legalText": "The data consumer must be an active, verified member of the Construct-X dataspace at the time of data access. Access by non-members or organizations with suspended membership is excluded.",
-      "summary": "active dataspace membership required"
-    },
     "DATE_RANGE": {
       "label": "Time period",
       "description": "Validity limited to a period from start to end date.",
       "legalText": "The usage right applies only within the given time period."
-    },
-    "FRAMEWORK_AGREEMENT": {
-      "label": "Framework agreement",
-      "description": "Agreement to the framework contract required.",
-      "legalText": "The consumer must have agreed to the DataExchangeGovernance framework agreement."
     },
     "PARTICIPANT_DID": {
       "label": "Participant selection",
@@ -302,6 +339,77 @@
         "submodel": "Submodel",
         "record": "Record"
       }
+    },
+    "CREDENTIAL_ATTRIBUTE": {
+      "label": "Membership & credentials",
+      "description": "Only participants with certain membership attributes, e.g. partner type or work packages.",
+      "legalText": "The data consumer must hold verifiable credentials that satisfy the given rules.",
+      "summary": "Rules: {{count}}",
+      "operator": {
+        "eq": "equals",
+        "neq": "does not equal",
+        "gt": "greater than",
+        "gteq": "greater than or equal to",
+        "lt": "less than",
+        "lteq": "less than or equal to",
+        "isAnyOf": "is one of",
+        "isNoneOf": "is none of"
+      },
+      "symbol": {
+        "eq": "=",
+        "neq": "≠",
+        "gt": ">",
+        "gteq": "≥",
+        "lt": "<",
+        "lteq": "≤",
+        "isAnyOf": "∈",
+        "isNoneOf": "∉"
+      },
+      "membership": {
+        "label": "Membership",
+        "memberType": {
+          "label": "Partner type",
+          "selectLabel": "Select partner type",
+          "option": {
+            "consortium": "Consortium partner",
+            "associated": "Associated partner",
+            "external": "External partner"
+          },
+          "operator": {
+            "isAnyOf": "is one of the selected",
+            "isNoneOf": "is none of the selected"
+          },
+          "summary": {
+            "isAnyOf": "Partner type: {{values}}",
+            "isNoneOf": "Partner type not: {{values}}"
+          }
+        },
+        "workpackages": {
+          "label": "Work packages",
+          "selectLabel": "Select work packages",
+          "option": "WP {{number}}",
+          "operator": {
+            "isAnyOf": "involved in at least one",
+            "isNoneOf": "involved in none"
+          },
+          "summary": {
+            "isAnyOf": "Work packages: at least one of {{values}}",
+            "isNoneOf": "Work packages: none of {{values}}"
+          }
+        }
+      }
+    },
+    "PROJECT_MEMBERSHIP": {
+      "label": "Project membership",
+      "description": "Only participants who are members of at least one of the given projects.",
+      "legalText": "Only members of the given projects may access the data.",
+      "summary": "Projects: {{count}}"
+    },
+    "PROJECT_ROLE": {
+      "label": "Project role",
+      "description": "Only participants who hold a certain role in a project.",
+      "legalText": "Only participants holding the given role in the respective project may access the data.",
+      "summary": "Assignments: {{count}}"
     }
   },
   "legalDescription": {
@@ -312,12 +420,28 @@
     "introContractAnyOf": "Usage of the provided data is permitted if at least one of the following conditions is met:",
     "introAlwaysApplies": "Irrespective of the above conditions, the following applies in all cases:",
     "dataSubsetItem": "{{kind}} \"{{identifier}}\"",
+    "credentialRuleItem": "credential {{credential}}, attribute \"{{attribute}}\" {{operator}} {{value}}",
+    "credentialValue": "\"{{value}}\"",
+    "knownCredentialRuleItem": "{{credential}}: {{rule}}",
+    "membership": {
+      "memberType": {
+        "isAnyOf": "partner type is one of the following: {{values}}",
+        "isNoneOf": "partner type is none of the following: {{values}}"
+      },
+      "workpackages": {
+        "isAnyOf": "involved in at least one of the work packages {{values}}",
+        "isNoneOf": "involved in none of the work packages {{values}}"
+      }
+    },
     "clause": {
       "dateRange": "The granted permission is time-limited and applies exclusively within the period from {{start}} to {{end}}. Before the start and after the end of this period, any usage of the data is prohibited.",
-      "frameworkAgreement": "The data consumer must have explicitly agreed to the framework agreement \"{{agreement}}\" before any data transfer may take place.",
       "participantDid": "The data consumer must be one of the following participants, identified by their did:web identity: {{dids}}. Any usage of the data by other participants is prohibited.",
-      "dataSubset": "Only the following parts of the dataset are provided to the data consumer: {{selectors}}. The permission does not extend to any other part of the dataset; their usage is prohibited."
-    }
+      "dataSubset": "Only the following parts of the dataset are provided to the data consumer: {{selectors}}. The permission does not extend to any other part of the dataset; their usage is prohibited.",
+      "credentialAttribute": "The data consumer must hold verifiable credentials issued by trusted issuers that satisfy all of the following rules: {{rules}}. If a credential or attribute is missing, any usage of the data is prohibited.",
+      "projectMembership": "The data consumer must verifiably be a member of at least one of the following projects: {{projects}}. Any usage of the data by other participants is prohibited.",
+      "projectRole": "The data consumer must verifiably hold the given role in the respective project for at least one of the following assignments: {{assignments}}. A role in a different project is not sufficient."
+    },
+    "projectRoleItem": "project \"{{project}}\" as \"{{role}}\""
   },
   "validation": {
     "policyIdRequired": "Policy ID is required",
@@ -338,7 +462,26 @@
     "dataSubsetSelectorRequired": "Please add at least one data subset",
     "dataSubsetSelectorInvalid": "The name may only contain letters, digits and . _ ~ : / # - (no spaces, no commas)",
     "dataSubsetSelectorDuplicate": "This data subset is already in the list",
-    "policyIdInvalidChars": "Only letters, digits, dot, underscore and hyphen are allowed (must start with a letter or digit)"
+    "credentialRulesRequired": "Please add at least one rule",
+    "credentialTypeRequired": "Please enter the credential type",
+    "credentialTypeInvalid": "Please enter the full type IRI (https://…); the last segment starts with an uppercase letter",
+    "credentialAttributePathRequired": "Please enter the attribute",
+    "credentialAttributePathInvalid": "Field names made of letters, digits, _ and -, separated by dots, optionally with an index like [0]",
+    "credentialOperatorInvalid": "Please select a comparison",
+    "credentialValueRequired": "Please enter a value",
+    "credentialValueNumber": "Please enter a number, e.g. 4 or 2.5",
+    "credentialValueInvalid": "Values must not contain brackets, quotes or backslashes and must not start or end with spaces",
+    "credentialValueNotAllowed": "Please only use values from the selection",
+    "credentialValuesRequired": "Please select or enter at least one value",
+    "credentialValuesDuplicate": "Each value may only appear once",
+    "policyIdInvalidChars": "Only letters, digits, dot, underscore and hyphen are allowed (must start with a letter or digit)",
+    "projectIdsRequired": "Please enter at least one project",
+    "projectIdRequired": "Please enter the project ID",
+    "projectIdInvalid": "The project ID may only contain letters, digits and . _ - (max. 100 characters)",
+    "projectIdDuplicate": "This project is already in the list",
+    "projectRoleRequired": "Please enter a role",
+    "projectRoleAssignmentsRequired": "Please add at least one assignment",
+    "projectRoleAssignmentDuplicate": "This combination of project and role already exists"
   },
   "deleteDialog": {
     "title": "Delete policy",

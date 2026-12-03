@@ -1,0 +1,40 @@
+<mat-form-field appearance="outline" class="pmi" *transloco="let t" data-cy="project-id-field">
+  <mat-label>{{ t('policyBuilder.constraint.PROJECT_MEMBERSHIP.label') }}</mat-label>
+  <mat-chip-grid
+    #chipGrid
+    [formControl]="control"
+    [errorStateMatcher]="errorStateMatcher"
+    [attr.aria-label]="t('a11y.projectMembership.list')"
+  >
+    @for (projectId of projectIds(); track $index) {
+      <mat-chip-row (removed)="remove(projectId)" data-cy="project-id-chip">
+        {{ projectId }}
+        <button
+          type="button"
+          matChipRemove
+          [attr.aria-label]="t('a11y.projectMembership.remove') + ' ' + projectId"
+          data-cy="project-id-remove"
+        >
+          <mat-icon aria-hidden="true">cancel</mat-icon>
+        </button>
+      </mat-chip-row>
+    }
+    <input
+      [matChipInputFor]="chipGrid"
+      [matChipInputSeparatorKeyCodes]="separatorKeyCodes"
+      matChipInputAddOnBlur
+      (matChipInputTokenEnd)="onTokenEnd($event)"
+      (paste)="onPaste($event)"
+      (input)="onInput($event)"
+      [placeholder]="t('policyBuilder.constraint.PROJECT_MEMBERSHIP.placeholder')"
+      autocomplete="off"
+      spellcheck="false"
+      data-cy="project-id-input"
+    />
+  </mat-chip-grid>
+  @if (errorKey(); as key) {
+    <mat-error data-cy="project-id-error">{{ t(key) }}</mat-error>
+  } @else {
+    <mat-hint>{{ t('policyBuilder.constraint.PROJECT_MEMBERSHIP.hint') }}</mat-hint>
+  }
+</mat-form-field>

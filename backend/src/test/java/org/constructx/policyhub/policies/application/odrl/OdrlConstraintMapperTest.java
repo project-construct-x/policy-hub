@@ -2,7 +2,7 @@ package org.constructx.policyhub.policies.application.odrl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.constructx.policyhub.policies.api.dto.odrl.OdrlAtomicConstraintResponse;
+import org.constructx.policyhub.policies.api.dto.odrl.OdrlConstraintResponse;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,23 +19,11 @@ class OdrlConstraintMapperTest {
     private static final String CX_POLICY_NS =
             "https://w3id.org/catenax/2025/9/policy/";
 
-    @Test
-    void mapMembership_mapsMembershipConstraint() throws Exception {
-        JsonNode constraint = createConstraint(
-                "MEMBERSHIP",
-                """
-                "value": "active"
-                """
-        );
+    private static final String MEMBERSHIP =
+            "https://w3id.org/constructx/credentials/v0.1/MembershipCredential";
 
-        JsonNode expected = createExpected(
-                "Membership",
-                "odrl:eq",
-                "\"active\""
-        );
-
-        assertSingleMapping(constraint, expected);
-    }
+    private static final String SITE_ACCESS =
+            "https://example.com/credentials/SiteAccessCredential";
 
     @Test
     void mapDateRange_mapsStartAndEndDateConstraints() throws Exception {
@@ -59,7 +47,7 @@ class OdrlConstraintMapperTest {
                 "\"2027-06-30\""
         );
 
-        List<OdrlAtomicConstraintResponse> results =
+        List<OdrlConstraintResponse> results =
                 OdrlConstraintMapper.constraintToOdrl(constraint);
 
         assertEquals(2, results.size());
@@ -72,25 +60,6 @@ class OdrlConstraintMapperTest {
 
         assertEquals(expectedStartDate, actualStartDate);
         assertEquals(expectedEndDate, actualEndDate);
-    }
-
-    @Test
-    void mapFrameworkAgreement_mapsFrameworkAgreementConstraint()
-            throws Exception {
-        JsonNode constraint = createConstraint(
-                "FRAMEWORK_AGREEMENT",
-                """
-                "agreement": "DataExchangeGovernance"
-                """
-        );
-
-        JsonNode expected = createExpected(
-                "FrameworkAgreement",
-                "odrl:eq",
-                "\"DataExchangeGovernance\""
-        );
-
-        assertSingleMapping(constraint, expected);
     }
 
     @Test
@@ -168,12 +137,154 @@ class OdrlConstraintMapperTest {
     }
 
     @Test
+    void mapCredentialAttribute_mapsEachRuleToAbacConstraint() throws Exception {
+        JsonNode constraint = createConstraint(
+                "CREDENTIAL_ATTRIBUTE",
+                """
+                "rules": [
+                  { "credentialType": "https://w3id.org/constructx/credentials/v0.1/MembershipCredential", "attributePath": "isMember",
+                    "operator": "eq", "value": "true", "values": ["ignored"] },
+                  { "credentialType": "https://example.com/credentials/SiteAccessCredential", "attributePath": "site.accessLevel",
+                    "operator": "gteq", "value": "4", "values": [] },
+                  { "credentialType": "https://example.com/credentials/SiteAccessCredential", "attributePath": "roles",
+                    "operator": "isNoneOf", "value": "ignored", "values": ["Gast", "Site Visitor"] }
+                ]
+                """
+        );
+
+        List<OdrlConstraintResponse> results =
+                OdrlConstraintMapper.constraintToOdrl(constraint);
+
+        assertEquals(3, results.size());
+        assertEquals(
+                createExpectedWithLeftOperand(
+                        MEMBERSHIP + ".credentialSubject.isMember",
+                        "odrl:eq",
+                        "\"true\""
+                ),
+                objectMapper.valueToTree(results.get(0))
+        );
+        assertEquals(
+                createExpectedWithLeftOperand(
+                        SITE_ACCESS + ".credentialSubject.site.accessLevel",
+                        "odrl:gteq",
+                        "\"4\""
+                ),
+                objectMapper.valueToTree(results.get(1))
+        );
+        // A value list is a JSON string, not an array: that is what the ABAC extension evaluates.
+        assertEquals(
+                createExpectedWithLeftOperand(
+                        SITE_ACCESS + ".credentialSubject.roles",
+                        "odrl:isNoneOf",
+                        "\"[\\\"Gast\\\",\\\"Site Visitor\\\"]\""
+                ),
+                objectMapper.valueToTree(results.get(2))
+        );
+    }
+
+    @Test
+    void mapProjectMembership_mapsProjectIdsToIsAnyOfStringList() throws Exception {
+        JsonNode constraint = createConstraint(
+                "PROJECT_MEMBERSHIP",
+                """
+                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "projectIds": ["P1", "1223523525326534636"]
+                """
+        );
+
+        JsonNode expected = createExpectedWithLeftOperand(
+                "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.projectID",
+                "odrl:isAnyOf",
+                "\"[\\\"P1\\\",\\\"1223523525326534636\\\"]\""
+        );
+
+        assertSingleMapping(constraint, expected);
+    }
+
+    @Test
+    void mapProjectRole_withOneAssignment_mapsProjectIdAndRole() throws Exception {
+        JsonNode constraint = createConstraint(
+                "PROJECT_ROLE",
+                """
+                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "assignments": [{ "projectId": "P1", "role": "Fachplaner" }]
+                """
+        );
+
+        List<OdrlConstraintResponse> results = OdrlConstraintMapper.constraintToOdrl(constraint);
+
+        assertEquals(2, results.size());
+        assertEquals(
+                createExpectedWithLeftOperand(
+                        "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.projectID", "odrl:eq", "\"P1\""
+                ),
+                objectMapper.valueToTree(results.get(0))
+        );
+        assertEquals(
+                createExpectedWithLeftOperand(
+                        "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.roles",
+                        "odrl:isAnyOf",
+                        "\"[\\\"Fachplaner\\\"]\""
+                ),
+                objectMapper.valueToTree(results.get(1))
+        );
+    }
+
+    @Test
+    void mapProjectRole_withSeveralAssignments_mapsToOrOfAnds() throws Exception {
+        JsonNode constraint = createConstraint(
+                "PROJECT_ROLE",
+                """
+                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "assignments": [
+                  { "projectId": "P1", "role": "Fachplaner" },
+                  { "projectId": "P2", "role": "Auftraggeber" }
+                ]
+                """
+        );
+
+        List<OdrlConstraintResponse> results = OdrlConstraintMapper.constraintToOdrl(constraint);
+
+        assertEquals(1, results.size());
+        JsonNode or = objectMapper.valueToTree(results.get(0)).path("odrl:or");
+        assertEquals(2, or.size());
+        assertEquals("P2", or.get(1).path("odrl:and").get(0).path("odrl:rightOperand").asText());
+        assertEquals(
+                "[\"Auftraggeber\"]",
+                or.get(1).path("odrl:and").get(1).path("odrl:rightOperand").asText()
+        );
+    }
+
+    @Test
+    void mapCredentialAttribute_writesNumericValueListAsNumbersLikeReferencePolicy()
+            throws Exception {
+        JsonNode constraint = createConstraint(
+                "CREDENTIAL_ATTRIBUTE",
+                """
+                "rules": [
+                  { "credentialType": "%s", "attributePath": "workpackages",
+                    "operator": "isAnyOf", "value": "", "values": ["7", "8"] }
+                ]
+                """.formatted(MEMBERSHIP)
+        );
+
+        JsonNode expected = createExpectedWithLeftOperand(
+                MEMBERSHIP + ".credentialSubject.workpackages",
+                "odrl:isAnyOf",
+                "\"[7,8]\""
+        );
+
+        assertSingleMapping(constraint, expected);
+    }
+
+    @Test
     void alwaysApplies_isTrueOnlyForDataSubset() throws Exception {
         assertTrue(OdrlConstraintMapper.alwaysApplies(
                 createConstraint("DATA_SUBSET", "\"selectors\": [\"field:materialName\"]")
         ));
         assertFalse(OdrlConstraintMapper.alwaysApplies(
-                createConstraint("MEMBERSHIP", "\"value\": \"active\"")
+                createConstraint("PARTICIPANT_DID", "\"dids\": [\"did:web:a.example\"]")
         ));
     }
 
@@ -254,7 +365,7 @@ class OdrlConstraintMapperTest {
             JsonNode constraint,
             JsonNode expected
     ) {
-        List<OdrlAtomicConstraintResponse> results =
+        List<OdrlConstraintResponse> results =
                 OdrlConstraintMapper.constraintToOdrl(constraint);
 
         assertEquals(1, results.size());

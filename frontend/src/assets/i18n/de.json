@@ -54,11 +54,30 @@
       "removed": "Teildatensatz entfernt",
       "added": "Teildatensätze hinzugefügt: {{count}}"
     },
+    "credentialRules": {
+      "list": "Liste der Credential-Regeln",
+      "remove": "Regel {{number}} entfernen",
+      "removed": "Regel entfernt",
+      "added": "Regel hinzugefügt"
+    },
     "severity": {
       "success": "Erfolg",
       "error": "Fehler",
       "info": "Hinweis",
       "warning": "Warnung"
+    },
+    "projectMembership": {
+      "list": "Liste der Projekte",
+      "remove": "Projekt entfernen:",
+      "removed": "Projekt entfernt",
+      "added": "Projekte hinzugefügt: {{count}}"
+    },
+    "projectRole": {
+      "group": "Zuordnung {{number}}",
+      "list": "Liste der Zuordnungen aus Projekt und Rolle",
+      "remove": "Zuordnung {{number}} entfernen",
+      "removed": "Zuordnung entfernt",
+      "added": "Zuordnung hinzugefügt"
     }
   },
   "header": {
@@ -220,17 +239,11 @@
     "constraint": {
       "empty": "Noch keine Constraints hinzugefügt. Ohne Constraints erlaubt diese Policy alles.",
       "remove": "Constraint entfernen",
-      "MEMBERSHIP": {
-        "hint": "Der Datenkonsument muss ein aktives Mitglied des Datenraums sein. Keine weiteren Angaben nötig."
-      },
       "DATE_RANGE": {
         "label": "Zeitraum",
         "startLabel": "Startdatum",
         "endLabel": "Enddatum",
         "hint": "Startdatum ab heute wählen. Bei einem laufenden Zeitraum bleibt das Startdatum erhalten und das Enddatum kann verlängert werden."
-      },
-      "FRAMEWORK_AGREEMENT": {
-        "hint": "Der Datenkonsument muss diesem Rahmenvertrag zugestimmt haben:"
       },
       "PARTICIPANT_DID": {
         "label": "Teilnehmer (did:web)",
@@ -249,6 +262,41 @@
           "record": "Kennung des Datensatzes, z. B. 2027-Q1"
         },
         "alwaysApplies": "Dieser Constraint gilt immer zusätzlich, auch bei ODER-Verknüpfung. Gefiltert wird im ausliefernden Dienst."
+      },
+      "CREDENTIAL_ATTRIBUTE": {
+        "propertyLabel": "Merkmal",
+        "expertGroup": "Erweitert",
+        "expertProperty": "Eigenes Merkmal",
+        "expertHint": "Für Merkmale, die oben nicht angeboten werden. Erfordert die vollständige Typ-IRI des Credentials und den Pfad im credentialSubject.",
+        "ruleLegend": "Regel {{number}}",
+        "credentialTypeLabel": "Credential-Typ",
+        "credentialTypeHint": "Vollständige Typ-IRI, z. B. https://w3id.org/constructx/credentials/v0.1/MembershipCredential",
+        "attributePathLabel": "Attribut",
+        "attributePathHint": "Pfad im credentialSubject, z. B. roles[0] oder site.accessLevel",
+        "operatorLabel": "Vergleich",
+        "valueLabel": "Wert",
+        "valueHintText": "z. B. true oder Bauleitung",
+        "valueHintNumber": "Zahl, z. B. 4",
+        "valuesLabel": "Werte",
+        "valuesHint": "Mehrere Werte durch Komma getrennt",
+        "addRule": "Regel hinzufügen"
+      },
+      "PROJECT_MEMBERSHIP": {
+        "label": "Projekte",
+        "placeholder": "Projektkennung, z. B. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "hint": "Mit Enter oder Komma bestätigen. Mehrere Kennungen können auf einmal eingefügt werden."
+      },
+      "PROJECT_ROLE": {
+        "projectLabel": "Projektkennung",
+        "projectHint": "z. B. 58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7",
+        "roleLabel": "Rolle",
+        "roleHint": "Aus der Liste wählen oder eigene Rolle eingeben",
+        "addAssignment": "Zuordnung hinzufügen"
+      },
+      "credentialTypeAdvanced": {
+        "summary": "Erweitert: Credential-Typ",
+        "label": "Credential-Typ (IRI)",
+        "hint": "Nur ändern, wenn ein anderes Projekt-Credential verwendet wird."
       }
     },
     "actions": {
@@ -269,21 +317,10 @@
     }
   },
   "constraint": {
-    "MEMBERSHIP": {
-      "label": "Mitgliedschaft",
-      "description": "Aktive Dataspace-Mitgliedschaft erforderlich.",
-      "legalText": "Der Datenkonsument muss zum Zeitpunkt des Datenzugriffs ein aktives, verifiziertes Mitglied des Construct-X Datenraums sein. Ein Zugriff durch Nicht-Mitglieder oder Organisationen mit ruhender Mitgliedschaft ist ausgeschlossen.",
-      "summary": "aktive Dataspace-Mitgliedschaft erforderlich"
-    },
     "DATE_RANGE": {
       "label": "Zeitraum",
       "description": "Gültigkeit auf einen Zeitraum von Start- bis Enddatum begrenzt.",
       "legalText": "Die Nutzungsberechtigung gilt nur innerhalb des angegebenen Zeitraums."
-    },
-    "FRAMEWORK_AGREEMENT": {
-      "label": "Rahmenvertrag",
-      "description": "Zustimmung zum Rahmenvertrag erforderlich.",
-      "legalText": "Der Datenkonsument muss dem DataExchangeGovernance-Rahmenvertrag zugestimmt haben."
     },
     "PARTICIPANT_DID": {
       "label": "Teilnehmer-Auswahl",
@@ -302,6 +339,77 @@
         "submodel": "Submodell",
         "record": "Record"
       }
+    },
+    "CREDENTIAL_ATTRIBUTE": {
+      "label": "Mitgliedschaft & Credentials",
+      "description": "Nur Teilnehmer mit bestimmten Merkmalen ihrer Mitgliedschaft, z. B. Partnerart oder Arbeitspakete.",
+      "legalText": "Der Datenkonsument muss über Verifiable Credentials verfügen, die die angegebenen Regeln erfüllen.",
+      "summary": "Regeln: {{count}}",
+      "operator": {
+        "eq": "gleich",
+        "neq": "ungleich",
+        "gt": "größer als",
+        "gteq": "größer oder gleich",
+        "lt": "kleiner als",
+        "lteq": "kleiner oder gleich",
+        "isAnyOf": "ist einer von",
+        "isNoneOf": "ist keiner von"
+      },
+      "symbol": {
+        "eq": "=",
+        "neq": "≠",
+        "gt": ">",
+        "gteq": "≥",
+        "lt": "<",
+        "lteq": "≤",
+        "isAnyOf": "∈",
+        "isNoneOf": "∉"
+      },
+      "membership": {
+        "label": "Mitgliedschaft",
+        "memberType": {
+          "label": "Partnerart",
+          "selectLabel": "Partnerart auswählen",
+          "option": {
+            "consortium": "Konsortialpartner",
+            "associated": "Assoziierter Partner",
+            "external": "Externer Partner"
+          },
+          "operator": {
+            "isAnyOf": "ist eine der ausgewählten",
+            "isNoneOf": "ist keine der ausgewählten"
+          },
+          "summary": {
+            "isAnyOf": "Partnerart: {{values}}",
+            "isNoneOf": "Partnerart nicht: {{values}}"
+          }
+        },
+        "workpackages": {
+          "label": "Arbeitspakete",
+          "selectLabel": "Arbeitspakete auswählen",
+          "option": "AP {{number}}",
+          "operator": {
+            "isAnyOf": "an mindestens einem beteiligt",
+            "isNoneOf": "an keinem beteiligt"
+          },
+          "summary": {
+            "isAnyOf": "Arbeitspakete: mind. eines von {{values}}",
+            "isNoneOf": "Arbeitspakete: keines von {{values}}"
+          }
+        }
+      }
+    },
+    "PROJECT_MEMBERSHIP": {
+      "label": "Projektmitgliedschaft",
+      "description": "Nur Teilnehmer, die Mitglied in mindestens einem der angegebenen Projekte sind.",
+      "legalText": "Nur Mitglieder der angegebenen Projekte dürfen auf die Daten zugreifen.",
+      "summary": "Projekte: {{count}}"
+    },
+    "PROJECT_ROLE": {
+      "label": "Projektrolle",
+      "description": "Nur Teilnehmer, die in einem Projekt eine bestimmte Rolle haben.",
+      "legalText": "Nur Teilnehmer mit der angegebenen Rolle im jeweiligen Projekt dürfen auf die Daten zugreifen.",
+      "summary": "Zuordnungen: {{count}}"
     }
   },
   "legalDescription": {
@@ -312,12 +420,28 @@
     "introContractAnyOf": "Die Nutzung der bereitgestellten Daten ist gestattet, sofern mindestens eine der folgenden Voraussetzungen erfüllt ist:",
     "introAlwaysApplies": "Unabhängig von den vorstehenden Voraussetzungen gilt in jedem Fall:",
     "dataSubsetItem": "{{kind}} „{{identifier}}“",
+    "credentialRuleItem": "Credential {{credential}}, Attribut „{{attribute}}“ {{operator}} {{value}}",
+    "credentialValue": "„{{value}}“",
+    "knownCredentialRuleItem": "{{credential}}: {{rule}}",
+    "membership": {
+      "memberType": {
+        "isAnyOf": "Partnerart ist eine der folgenden: {{values}}",
+        "isNoneOf": "Partnerart ist keine der folgenden: {{values}}"
+      },
+      "workpackages": {
+        "isAnyOf": "beteiligt an mindestens einem der Arbeitspakete {{values}}",
+        "isNoneOf": "an keinem der Arbeitspakete {{values}} beteiligt"
+      }
+    },
     "clause": {
       "dateRange": "Die erteilte Berechtigung ist zeitlich befristet und gilt ausschließlich im Zeitraum vom {{start}} bis zum {{end}}. Vor Beginn und nach Ablauf dieses Zeitraums ist jegliche Nutzung der Daten unzulässig.",
-      "frameworkAgreement": "Der Datenkonsument muss dem Rahmenvertrag „{{agreement}}“ ausdrücklich zugestimmt haben, bevor eine Datenübertragung erfolgen darf.",
       "participantDid": "Der Datenkonsument muss einer der folgenden, über ihre did:web-Identität benannten Teilnehmer sein: {{dids}}. Allen übrigen Teilnehmern ist jegliche Nutzung der Daten untersagt.",
-      "dataSubset": "Dem Datenkonsumenten werden ausschließlich die folgenden Teile des Datensatzes bereitgestellt: {{selectors}}. Auf alle übrigen Bestandteile des Datensatzes erstreckt sich die Berechtigung nicht; ihre Nutzung ist untersagt."
-    }
+      "dataSubset": "Dem Datenkonsumenten werden ausschließlich die folgenden Teile des Datensatzes bereitgestellt: {{selectors}}. Auf alle übrigen Bestandteile des Datensatzes erstreckt sich die Berechtigung nicht; ihre Nutzung ist untersagt.",
+      "credentialAttribute": "Der Datenkonsument muss über von vertrauenswürdigen Ausstellern ausgestellte Verifiable Credentials verfügen, die alle folgenden Regeln erfüllen: {{rules}}. Fehlt ein Credential oder ein Attribut, ist die Nutzung der Daten untersagt.",
+      "projectMembership": "Der Datenkonsument muss nachweislich Mitglied in mindestens einem der folgenden Projekte sein: {{projects}}. Allen übrigen Teilnehmern ist jegliche Nutzung der Daten untersagt.",
+      "projectRole": "Der Datenkonsument muss in mindestens einer der folgenden Zuordnungen die angegebene Rolle im jeweiligen Projekt nachweislich innehaben: {{assignments}}. Eine Rolle in einem anderen Projekt genügt nicht."
+    },
+    "projectRoleItem": "Projekt „{{project}}“ als „{{role}}“"
   },
   "validation": {
     "policyIdRequired": "Policy-ID ist erforderlich",
@@ -338,7 +462,26 @@
     "dataSubsetSelectorRequired": "Bitte mindestens einen Teildatensatz hinzufügen",
     "dataSubsetSelectorInvalid": "Der Name darf nur Buchstaben, Ziffern und . _ ~ : / # - enthalten (keine Leerzeichen, keine Kommas)",
     "dataSubsetSelectorDuplicate": "Dieser Teildatensatz ist bereits in der Liste",
-    "policyIdInvalidChars": "Nur Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich erlaubt (Beginn mit Buchstabe oder Ziffer)"
+    "credentialRulesRequired": "Bitte mindestens eine Regel anlegen",
+    "credentialTypeRequired": "Bitte den Credential-Typ angeben",
+    "credentialTypeInvalid": "Bitte die vollständige Typ-IRI angeben (https://…), das letzte Segment beginnt mit einem Großbuchstaben",
+    "credentialAttributePathRequired": "Bitte das Attribut angeben",
+    "credentialAttributePathInvalid": "Feldnamen aus Buchstaben, Ziffern, _ und -, getrennt durch Punkt, optional mit Index wie [0]",
+    "credentialOperatorInvalid": "Bitte einen Vergleich auswählen",
+    "credentialValueRequired": "Bitte einen Wert angeben",
+    "credentialValueNumber": "Bitte eine Zahl angeben, z. B. 4 oder 2.5",
+    "credentialValueInvalid": "Werte dürfen keine Klammern, Anführungszeichen oder Backslashes enthalten und nicht mit Leerzeichen beginnen oder enden",
+    "credentialValueNotAllowed": "Bitte nur Werte aus der Auswahl verwenden",
+    "credentialValuesRequired": "Bitte mindestens einen Wert auswählen oder angeben",
+    "credentialValuesDuplicate": "Jeder Wert darf nur einmal vorkommen",
+    "policyIdInvalidChars": "Nur Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich erlaubt (Beginn mit Buchstabe oder Ziffer)",
+    "projectIdsRequired": "Bitte mindestens ein Projekt angeben",
+    "projectIdRequired": "Bitte die Projektkennung angeben",
+    "projectIdInvalid": "Die Projektkennung darf nur Buchstaben, Ziffern sowie . _ - enthalten (max. 100 Zeichen)",
+    "projectIdDuplicate": "Dieses Projekt ist bereits in der Liste",
+    "projectRoleRequired": "Bitte eine Rolle angeben",
+    "projectRoleAssignmentsRequired": "Bitte mindestens eine Zuordnung anlegen",
+    "projectRoleAssignmentDuplicate": "Diese Kombination aus Projekt und Rolle gibt es bereits"
   },
   "deleteDialog": {
     "title": "Policy löschen",

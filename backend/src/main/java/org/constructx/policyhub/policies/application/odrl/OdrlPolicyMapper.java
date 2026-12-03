@@ -144,10 +144,10 @@ public class OdrlPolicyMapper {
                 .toList();
     }
 
-    private static OdrlConstraintResponse toOdrlOrOperand(List<OdrlAtomicConstraintResponse> atomics) {
-        if (atomics.size() == 1) {
-            return atomics.get(0);
+    private static OdrlConstraintResponse toOdrlOrOperand(List<OdrlConstraintResponse> nodes) {
+        if (nodes.size() == 1) {
+            return nodes.get(0);
         }
-        return new OdrlAndConstraintResponse(List.copyOf(atomics));
+        return new OdrlAndConstraintResponse(List.copyOf(nodes));
     }
 }
