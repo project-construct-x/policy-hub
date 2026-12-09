@@ -21,7 +21,7 @@ const EDC_CONNECTOR = 'edc:connector';
  * Construct-X-Vokabular. Der Policy Hub erzeugt nur das Template; Namespace und Name sind
  * mit dem ausliefernden Dienst abzustimmen und dann hier und im Backend zu ersetzen.
  */
-const CON_X_DATA_SUBSET = 'https://w3id.org/construct-x/policy/DataSubset';
+const CON_X_DATA_SUBSET = 'https://w3id.org/constructx/policy/DataSubset';
 
 const ODRL_CONTEXT = {
   '@vocab': 'https://w3id.org/edc/v0.0.1/ns/',

@@ -549,7 +549,7 @@ class PolicyValidatorTest {
     }
 
     private static final String PROJECT_CREDENTIAL =
-            "https://w3id.org/construct-x/vc/project-credential/ProjectMembership";
+            "https://w3id.org/constructx/vc/project-credential/ProjectMembership";
 
     @Test
     void validate_projectMembership_isValid() throws Exception {

@@ -618,7 +618,7 @@ Die Abbildung erfolgt in `OdrlPolicyMapper`/`OdrlConstraintMapper` (Backend) und
 | `ACCESS` / `CONTRACT` | Aktion `access` (Construct-X) bzw. `odrl:use` |
 | `DATE_RANGE` | `cx:DataUsageStartDate` `odrl:gteq` Start **und** `cx:DataUsageEndDate` `odrl:lteq` Ende |
 | `PARTICIPANT_DID` | `edc:connector` `odrl:eq` kommaseparierte DID-Liste |
-| `DATA_SUBSET` | Platzhalter `https://w3id.org/construct-x/policy/DataSubset` `odrl:isAnyOf` Selektor-Array |
+| `DATA_SUBSET` | Platzhalter `https://w3id.org/constructx/policy/DataSubset` `odrl:isAnyOf` Selektor-Array |
 | `PROJECT_MEMBERSHIP` | `<Typ-IRI>.credentialSubject.projectID` `odrl:isAnyOf` Kennungen (JSON-String) |
 | `PROJECT_ROLE` | je Zuordnung `projectID` `odrl:eq` UND `roles` `odrl:isAnyOf`; mehrere Zuordnungen als `odrl:or` |
 | `CREDENTIAL_ATTRIBUTE` | je Regel `<Typ-IRI>.credentialSubject.<Pfad>` `odrl:<Vergleich>` Wert (Wertelisten als JSON-String, Zahlenlisten als Zahlen) |

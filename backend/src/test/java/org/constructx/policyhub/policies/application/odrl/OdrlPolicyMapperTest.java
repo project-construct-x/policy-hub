@@ -629,7 +629,7 @@ public class OdrlPolicyMapperTest {
         JsonNode projectRole = objectMapper.readTree("""
             {
               "type": "PROJECT_ROLE",
-              "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+              "credentialType": "https://w3id.org/constructx/vc/project-credential/ProjectMembership",
               "assignments": [
                 { "projectId": "P1", "role": "Fachplaner" },
                 { "projectId": "P2", "role": "Auftraggeber" }
@@ -688,7 +688,7 @@ public class OdrlPolicyMapperTest {
 
     private void assertDataSubsetConstraint(JsonNode actual) {
         assertEquals(
-                "https://w3id.org/construct-x/policy/DataSubset",
+                "https://w3id.org/constructx/policy/DataSubset",
                 actual.path("odrl:leftOperand").path("@id").asText()
         );
         assertEquals(

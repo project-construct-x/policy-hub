@@ -158,7 +158,7 @@ describe('constraintToOdrl — alle Bedingungstypen', () => {
     };
     expect(constraintToOdrl(constraint)).toEqual([
       {
-        'odrl:leftOperand': { '@id': 'https://w3id.org/construct-x/policy/DataSubset' },
+        'odrl:leftOperand': { '@id': 'https://w3id.org/constructx/policy/DataSubset' },
         'odrl:operator': { '@id': 'odrl:isAnyOf' },
         'odrl:rightOperand': ['field:a', 'submodel:urn:x#Y'],
       },
@@ -228,7 +228,7 @@ describe('policyToOdrl — Envelope & Kombinationen', () => {
       'edc:connector',
       `${CX_NS}DataUsageStartDate`,
       `${CX_NS}DataUsageEndDate`,
-      'https://w3id.org/construct-x/policy/DataSubset',
+      'https://w3id.org/constructx/policy/DataSubset',
     ]);
     expect(atomics.map((a) => a['odrl:operator']['@id'])).toEqual([
       'odrl:eq',
@@ -240,7 +240,7 @@ describe('policyToOdrl — Envelope & Kombinationen', () => {
 });
 
 describe('constraintToOdrl — Projekt-Bausteine', () => {
-  const credentialType = 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership';
+  const credentialType = 'https://w3id.org/constructx/vc/project-credential/ProjectMembership';
   const projectId = `${credentialType}.credentialSubject.projectID`;
   const roles = `${credentialType}.credentialSubject.roles`;
 

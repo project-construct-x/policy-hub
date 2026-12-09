@@ -464,7 +464,7 @@ describe('buildLegalDescription', () => {
 });
 
 describe('buildLegalDescription — Projekt-Bausteine', () => {
-  const credentialType = 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership';
+  const credentialType = 'https://w3id.org/constructx/vc/project-credential/ProjectMembership';
 
   it('PROJECT_MEMBERSHIP → listet die Projekte', () => {
     const text = buildLegalDescription(

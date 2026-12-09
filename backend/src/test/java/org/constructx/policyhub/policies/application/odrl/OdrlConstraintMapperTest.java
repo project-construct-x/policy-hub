@@ -128,7 +128,7 @@ class OdrlConstraintMapperTest {
         );
 
         JsonNode expected = createExpectedWithLeftOperand(
-                "https://w3id.org/construct-x/policy/DataSubset",
+                "https://w3id.org/constructx/policy/DataSubset",
                 "odrl:isAnyOf",
                 "[\"field:materialName\", \"submodel:urn:samm:com.example.material:1.0.0#Material\"]"
         );
@@ -188,13 +188,13 @@ class OdrlConstraintMapperTest {
         JsonNode constraint = createConstraint(
                 "PROJECT_MEMBERSHIP",
                 """
-                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "credentialType": "https://w3id.org/constructx/vc/project-credential/ProjectMembership",
                 "projectIds": ["P1", "1223523525326534636"]
                 """
         );
 
         JsonNode expected = createExpectedWithLeftOperand(
-                "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.projectID",
+                "https://w3id.org/constructx/vc/project-credential/ProjectMembership.credentialSubject.projectID",
                 "odrl:isAnyOf",
                 "\"[\\\"P1\\\",\\\"1223523525326534636\\\"]\""
         );
@@ -207,7 +207,7 @@ class OdrlConstraintMapperTest {
         JsonNode constraint = createConstraint(
                 "PROJECT_ROLE",
                 """
-                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "credentialType": "https://w3id.org/constructx/vc/project-credential/ProjectMembership",
                 "assignments": [{ "projectId": "P1", "role": "Fachplaner" }]
                 """
         );
@@ -217,13 +217,13 @@ class OdrlConstraintMapperTest {
         assertEquals(2, results.size());
         assertEquals(
                 createExpectedWithLeftOperand(
-                        "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.projectID", "odrl:eq", "\"P1\""
+                        "https://w3id.org/constructx/vc/project-credential/ProjectMembership.credentialSubject.projectID", "odrl:eq", "\"P1\""
                 ),
                 objectMapper.valueToTree(results.get(0))
         );
         assertEquals(
                 createExpectedWithLeftOperand(
-                        "https://w3id.org/construct-x/vc/project-credential/ProjectMembership.credentialSubject.roles",
+                        "https://w3id.org/constructx/vc/project-credential/ProjectMembership.credentialSubject.roles",
                         "odrl:isAnyOf",
                         "\"[\\\"Fachplaner\\\"]\""
                 ),
@@ -236,7 +236,7 @@ class OdrlConstraintMapperTest {
         JsonNode constraint = createConstraint(
                 "PROJECT_ROLE",
                 """
-                "credentialType": "https://w3id.org/construct-x/vc/project-credential/ProjectMembership",
+                "credentialType": "https://w3id.org/constructx/vc/project-credential/ProjectMembership",
                 "assignments": [
                   { "projectId": "P1", "role": "Fachplaner" },
                   { "projectId": "P2", "role": "Auftraggeber" }

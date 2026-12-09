@@ -355,7 +355,7 @@ describe('validateConstraint — Bedingungs-Prüfung', () => {
 });
 
 describe('validateConstraint — Projekt-Bausteine', () => {
-  const credentialType = 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership';
+  const credentialType = 'https://w3id.org/constructx/vc/project-credential/ProjectMembership';
 
   it('PROJECT_MEMBERSHIP: gültige Kennungen (UUID, rein numerisch) ohne Fehler', () => {
     expect(

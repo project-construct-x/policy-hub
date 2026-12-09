@@ -3,7 +3,7 @@
 // Bausteine „Projektmitgliedschaft“ und „Projektrolle“: Eingabe, Validierung, Darstellung im
 // Detail und ODRL im Format der ABAC-Extension des Connectors.
 
-const PROJECT_CREDENTIAL = 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership';
+const PROJECT_CREDENTIAL = 'https://w3id.org/constructx/vc/project-credential/ProjectMembership';
 const PROJECT_A = '58172aac-d8ba-11ed-83ef-0b6b7f4e4ce7';
 const PROJECT_B = '1223523525326534636';
 
@@ -85,9 +85,9 @@ describe('Policy – Projektrolle', () => {
 
     cy.getByCy('project-role-remove-0').should('not.exist');
     cy.getByCy('project-role-project-0').type(PROJECT_A);
-    cy.getByCy('project-role-role-0').type('Fach');
-    cy.getByCy('project-role-suggestion-Fachplaner').click();
-    cy.getByCy('project-role-role-0').should('have.value', 'Fachplaner');
+    cy.getByCy('project-role-role-0').type('Ingen');
+    cy.getByCy('project-role-suggestion-Ingenieur').click();
+    cy.getByCy('project-role-role-0').should('have.value', 'Ingenieur');
 
     cy.getByCy('project-role-add').click();
     cy.getByCy('project-role-project-1').should('have.focus').type(PROJECT_B);
@@ -102,7 +102,7 @@ describe('Policy – Projektrolle', () => {
       .find('li')
       .should('have.length', 2)
       .first()
-      .should('contain.text', `${PROJECT_A} · Fachplaner`);
+      .should('contain.text', `${PROJECT_A} · Ingenieur`);
     cy.getByCy('odrl-panel-header').click();
     cy.getByCy('odrl-json')
       .should('contain', '"odrl:or"')

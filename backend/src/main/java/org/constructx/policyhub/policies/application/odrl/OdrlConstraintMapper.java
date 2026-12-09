@@ -26,7 +26,7 @@ public class OdrlConstraintMapper {
 
     /** Provisional left operand for the data subset; placeholder until defined. */
     private static final String CON_X_DATA_SUBSET =
-            "https://w3id.org/construct-x/policy/DataSubset";
+            "https://w3id.org/constructx/policy/DataSubset";
 
     /** Attributes of the project credential in its {@code credentialSubject}. */
     private static final String PROJECT_ID_ATTRIBUTE = "projectID";

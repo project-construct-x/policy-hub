@@ -59,12 +59,12 @@ describe('buildDefaultConstraint', () => {
   it('PROJECT_MEMBERSHIP / PROJECT_ROLE → Default-Credential, leer bzw. eine leere Zuordnung', () => {
     expect(buildDefaultConstraint('PROJECT_MEMBERSHIP')).toEqual({
       type: 'PROJECT_MEMBERSHIP',
-      credentialType: 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership',
+      credentialType: 'https://w3id.org/constructx/vc/project-credential/ProjectMembership',
       projectIds: [],
     });
     expect(buildDefaultConstraint('PROJECT_ROLE')).toEqual({
       type: 'PROJECT_ROLE',
-      credentialType: 'https://w3id.org/construct-x/vc/project-credential/ProjectMembership',
+      credentialType: 'https://w3id.org/constructx/vc/project-credential/ProjectMembership',
       assignments: [{ projectId: '', role: '' }],
     });
   });
